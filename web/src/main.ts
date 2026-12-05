@@ -1,6 +1,7 @@
 import "./styles.css";
 import exampleSource from "../../.agents/skills/mcguide/assets/example.mcguide?raw";
 import { layout } from "./layout";
+import { setupAiDisclosure } from "./ai-disclosure";
 import { initializeCore } from "./core";
 import { createAssets } from "./assets";
 import { createEditor } from "./editor";
@@ -21,6 +22,7 @@ const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
   return found as T;
 };
 element("app").innerHTML = layout;
+void setupAiDisclosure(element<HTMLAnchorElement>("ai-disclosure-link"));
 
 interface Preferences {
   ranges: SliceRanges;

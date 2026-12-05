@@ -113,13 +113,16 @@ button[hidden],
   font-size: 23px;
   letter-spacing: -0.7px;
   font-weight: 730;
+  flex-shrink: 0;
 }
-.brand small {
-  display: block;
-  font-size: 10px;
-  letter-spacing: 1.55px;
-  color: #99b58e;
-  margin-top: 3px;
+.brand-name {
+  color: inherit;
+  text-decoration: none;
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+.brand-divider {
+  height: 24px;
+  border-left: 1px solid #53656e;
 }
 .file-info {
   display: flex;
@@ -864,6 +867,55 @@ button[hidden],
   font-size: 12px;
   margin-left: auto;
 }
+.ai-disclosure-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border-radius: 4px;
+  opacity: 0.8;
+}
+.ai-disclosure-link:hover {
+  opacity: 1;
+}
+.ai-disclosure-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.ai-disclosure-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.brand .ai-disclosure-icon {
+  width: 30px;
+  height: 30px;
+}
+.ai-disclosure-level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ai-disclosure-level .ai-disclosure-icon {
+  width: 32px;
+  height: 32px;
+}
+.ai-disclosure-dialog h2 {
+  margin: 0 0 18px;
+  font-size: 24px;
+}
+.ai-disclosure-dialog p {
+  font-size: 16px;
+  line-height: 1.65;
+}
+.ai-disclosure-dialog a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.ai-disclosure-dialog .dialog-footer {
+  justify-content: flex-end;
+}
+
 @media (min-width: 1650px) {
   .workspace {
     grid-template-columns: 270px minmax(400px, 1fr) 450px;
@@ -958,12 +1010,6 @@ button[hidden],
   .brand {
     font-size: 19px;
     gap: 6px;
-  }
-  .brand small {
-    display: none;
-  }
-  .brand svg {
-    width: 25px;
   }
   .file-actions button {
     padding: 7px;

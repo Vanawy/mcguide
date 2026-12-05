@@ -1,6 +1,8 @@
+import aiXIcon from "./assets/ai-x-dark.svg";
+
 export const layout = `
 <header class="app-header">
-  <a class="brand" href="#" aria-label="MCGuide home"><svg width="31" height="34" viewBox="0 0 31 34" fill="none" aria-hidden="true"><path d="m15.5 1 14 8v16l-14 8-14-8V9z" fill="#8ac85d"/><path d="m1.5 9 14 8 14-8M15.5 17v16" stroke="#182d20" stroke-width="2"/><path d="m8.5 5 14 8M8.5 13v8l7 4 7-4v-8" stroke="#d7f9b9" stroke-width="1.5"/></svg><span>MCGuide<small>BUILD IT, STEP BY STEP.</small></span></a>
+  <div class="brand"><a class="brand-name" href="#" aria-label=".mcguide home">.mcguide</a><span class="brand-divider" aria-hidden="true"></span><a id="ai-disclosure-link" class="ai-disclosure-link" href="#ai-disclosure" aria-haspopup="dialog" aria-controls="ai-disclosure" aria-label="AI:X — AI made. Open AI usage disclosure" title="AI:X · AI usage disclosure"><img class="ai-disclosure-icon" src="${aiXIcon}" alt=""></a></div>
   <div class="file-info"><span id="filename">example.mcguide</span><span id="dirty" class="dirty" hidden>Unsaved</span><span class="local-label">Local workspace</span></div>
   <nav class="file-actions" aria-label="File actions"><button id="open">Open guide</button><button id="save">Save</button><button id="save-as" class="quiet">Save as</button><button id="assets-button" class="accent">Game assets</button></nav>
 </header>

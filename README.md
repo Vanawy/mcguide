@@ -2,6 +2,20 @@
 
 A local-first Minecraft Java build-guide viewer and text editor. Guides use explicit `begin`/`end` steps with additions, removals, optional instructions, and material references.
 
+## AI usage disclosure
+
+<a href="https://0rwx.com/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/src/assets/ai-x-dark.svg">
+    <img src="web/src/assets/ai-x-light.svg" width="28" height="28" alt="AI:X icon">
+  </picture>
+  <strong>AI:X — EXECUTE / AI made</strong>
+</a>
+
+AI tools generated substantial portions of the implementation, tests, and documentation under human direction. The selected [0rwx](https://0rwx.com/) level describes human curation of AI-generated work rather than full human review of the generated code.
+
+The app's AI usage link opens the disclosure window, which is also shown on first opening. Continuing remembers the notice on that browser; an updated notice is shown again. The window links to the framework. Guide files and game assets stay local, and the app does not call an AI service.
+
 The product specification is [SPEC.md](SPEC.md). The [implementation roadmap](IMPLEMENTATION.md) records current progress.
 
 ## Architecture
