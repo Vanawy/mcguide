@@ -11,7 +11,7 @@ import supplementalAssetsUrl from "block-model-renderer/assets.zip?url";
 import type { CatalogEntry, TextToken } from "./types";
 
 configure({ THREE, assetsUrl: supplementalAssetsUrl });
-export const placeholder = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path fill="#57616a" d="m16 3 12 7v13l-12 7-12-7V10z"/><path fill="none" stroke="#b6c0c6" stroke-width="2" d="m4 10 12 7 12-7M16 17v13"/></svg>')}`;
+export const placeholder = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path fill="#d6dfe4" d="m16 3 12 7v13l-12 7-12-7V10z"/><path fill="none" stroke="#596773" stroke-width="2" d="m4 10 12 7 12-7M16 17v13"/></svg>')}`;
 
 export function createAssets() {
   let current: PreparedAssets | null = null;

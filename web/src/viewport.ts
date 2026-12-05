@@ -27,8 +27,11 @@ export function createViewport(
   report: (message: string) => void,
   projectionChanged: () => void = () => {},
 ) {
+  // Keep the WebGL canvas and its overlays in the same palette as the UI.
+  const styles = getComputedStyle(document.documentElement);
+  const themeColor = (token: string) => styles.getPropertyValue(token).trim();
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#172127");
+  scene.background = new THREE.Color(themeColor("--canvas"));
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     preserveDrawingBuffer: true,
@@ -45,7 +48,12 @@ export function createViewport(
   controls.dampingFactor = 0.12;
   controls.target.set(0, 1, 0);
   controls.update();
-  const grid = new THREE.GridHelper(100, 100, "#3e535c", "#27383f");
+  const grid = new THREE.GridHelper(
+    100,
+    100,
+    themeColor("--grid-major"),
+    themeColor("--grid-minor"),
+  );
   grid.position.y = -0.51;
   scene.add(grid);
   const content = new THREE.Group();
@@ -165,8 +173,8 @@ export function createViewport(
       if (base) next.push(base);
       if (highlight && !canceled()) {
         for (const [blocks, color, removed] of [
-          [snapshot.added, "#b7f277", false],
-          [snapshot.removed, "#ff7982", true],
+          [snapshot.added, themeColor("--overlay-added"), false],
+          [snapshot.removed, themeColor("--overlay-removed"), true],
         ] as const) {
           const visible = blocks.filter((block) => inSlice(block, ranges));
           if (!visible.length) continue;
@@ -189,7 +197,7 @@ export function createViewport(
             object.material = new THREE.MeshBasicMaterial({
               color,
               transparent: true,
-              opacity: removed ? 0.58 : 0.85,
+              opacity: removed ? 0.8 : 0.95,
               wireframe: true,
               depthTest: false,
               depthWrite: false,

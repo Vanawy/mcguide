@@ -2,6 +2,7 @@ import "./styles.css";
 import exampleSource from "../../.agents/skills/mcguide/assets/example.mcguide?raw";
 import { layout } from "./layout";
 import { setupAiDisclosure } from "./ai-disclosure";
+import { setupApplicationMenus } from "./menus";
 import { initializeCore } from "./core";
 import { createAssets } from "./assets";
 import { createEditor } from "./editor";
@@ -22,6 +23,7 @@ const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
   return found as T;
 };
 element("app").innerHTML = layout;
+setupApplicationMenus(element("application-menus"));
 void setupAiDisclosure(element<HTMLAnchorElement>("ai-disclosure-link"));
 
 interface Preferences {
@@ -30,7 +32,6 @@ interface Preferences {
   highlight: boolean;
   sourceHidden: boolean;
   logCollapsed: boolean;
-  logPosition?: [number, number];
   orthographic: boolean;
 }
 
@@ -43,9 +44,7 @@ async function start() {
       element("view-status").textContent = message;
     },
     () => {
-      element("view-mode").textContent = viewport.orthographic
-        ? "Orthographic"
-        : "Perspective";
+      syncProjection();
       persistPreferences();
     },
   );
@@ -136,7 +135,6 @@ async function start() {
   function persistPreferences() {
     window.clearTimeout(preferencesTimer);
     preferencesTimer = window.setTimeout(() => {
-      const log = element("build-log");
       const settings: Preferences = {
         ranges,
         axis,
@@ -145,9 +143,6 @@ async function start() {
           .querySelector(".workspace")!
           .classList.contains("source-hidden"),
         logCollapsed: element("log-body").hidden,
-        logPosition: log.style.top
-          ? [log.offsetLeft, log.offsetTop]
-          : undefined,
         orthographic: viewport.orthographic,
       };
       void remember("preferences", settings).catch(() => undefined);
@@ -302,8 +297,6 @@ async function start() {
   function renderLog() {
     if (!guide || !snapshot) return;
     const step = guide.steps[selected];
-    element("log-step").textContent =
-      `STEP ${selected + 1} OF ${guide.steps.length}`;
     assets.text(element("log-title"), step.title_tokens);
     assets.text(element("log-description"), step.description_tokens);
     const changes = element("change-list");
@@ -374,8 +367,9 @@ async function start() {
       selected === guide.steps.length - 1;
     element("current-step").textContent =
       `Step ${selected + 1} of ${guide.steps.length}`;
-    element("progress-fill").style.width =
-      `${(100 * (selected + 1)) / guide.steps.length}%`;
+    element("progress-fill").style.strokeDashoffset = String(
+      100 - (100 * (selected + 1)) / guide.steps.length,
+    );
     for (const card of document.querySelectorAll<HTMLButtonElement>(
       ".step-card",
     )) {
@@ -433,8 +427,11 @@ async function start() {
     }
     for (const button of document.querySelectorAll<HTMLButtonElement>(
       "[data-axis]",
-    ))
-      button.classList.toggle("selected", Number(button.dataset.axis) === axis);
+    )) {
+      const selected = Number(button.dataset.axis) === axis;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
     const enabled = ranges.flatMap((range, a) =>
       range ? [`${"XYZ"[a]} ${range[0]}…${range[1]}`] : [],
     );
@@ -479,74 +476,60 @@ async function start() {
     refreshView();
   };
   element("slice-button").onclick = () => {
-    element("slice-panel").hidden = !element("slice-panel").hidden;
+    const panel = element("slice-panel");
+    panel.hidden = !panel.hidden;
+    setPanelOpen("slice-button", !panel.hidden);
   };
   element("highlight").onchange = () => refreshView();
   element("frame").onclick = () => viewport.frame();
-  element("projection").onclick = () => {
-    viewport.switchProjection();
-    element("view-mode").textContent = viewport.orthographic
-      ? "Orthographic"
-      : "Perspective";
-  };
-  element("code-button").onclick = () => {
+  function syncProjection() {
+    for (const button of document.querySelectorAll<HTMLButtonElement>(
+      "[data-projection]",
+    )) {
+      const selected =
+        (button.dataset.projection === "orthographic") ===
+        viewport.orthographic;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    }
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>(
+    "[data-projection]",
+  ))
+    button.onclick = () =>
+      viewport.switchProjection(button.dataset.projection === "orthographic");
+  function setPanelOpen(id: string, open: boolean) {
+    element(id).setAttribute("aria-checked", String(open));
+  }
+  function toggleSource() {
     const hidden = document
       .querySelector(".workspace")!
       .classList.toggle("source-hidden");
-    element("code-button").classList.toggle("selected", !hidden);
-    element("code-button").setAttribute("aria-pressed", String(!hidden));
+    setPanelOpen("code-button", !hidden);
+    if (hidden && element("source-panel").contains(document.activeElement))
+      element("view-menu-trigger").focus();
     persistPreferences();
+  }
+  element("code-button").onclick = toggleSource;
+  element("close-source").onclick = () => {
+    toggleSource();
+    element("view-menu-trigger").focus();
   };
   element("previous").onclick = () => select(selected - 1, true);
   element("next").onclick = () => select(selected + 1, true);
   element("fold-all").onclick = () => editor.fold();
   element("unfold-all").onclick = () => editor.unfold();
-  element("log-toggle").onclick = () => {
+  function toggleInstructions() {
     const body = element("log-body");
     body.hidden = !body.hidden;
+    element("build-log").classList.toggle("collapsed", body.hidden);
     element("log-toggle").textContent = body.hidden ? "Expand" : "Collapse";
     element("log-toggle").setAttribute("aria-expanded", String(!body.hidden));
-    persistPreferences();
-  };
-
-  function moveLog(x: number, y: number) {
-    const log = element("build-log"),
-      host = element("viewport-wrap");
-    log.style.left = `${Math.max(0, Math.min(host.clientWidth - log.offsetWidth, x))}px`;
-    log.style.top = `${Math.max(0, Math.min(host.clientHeight - log.offsetHeight, y))}px`;
-    log.style.bottom = "auto";
+    setPanelOpen("instructions-button", !body.hidden);
     persistPreferences();
   }
-  element("log-drag").onpointerdown = (event) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    const header = element("log-drag"),
-      log = element("build-log");
-    const start = [event.clientX, event.clientY, log.offsetLeft, log.offsetTop];
-    header.setPointerCapture(event.pointerId);
-    header.onpointermove = (move) =>
-      moveLog(
-        start[2] + move.clientX - start[0],
-        start[3] + move.clientY - start[1],
-      );
-    header.onpointerup = () => {
-      header.onpointermove = null;
-      persistPreferences();
-    };
-  };
-  element("log-drag").onkeydown = (event) => {
-    const offsets: Record<string, [number, number]> = {
-      ArrowLeft: [-10, 0],
-      ArrowRight: [10, 0],
-      ArrowUp: [0, -10],
-      ArrowDown: [0, 10],
-    };
-    const offset = offsets[event.key];
-    if (!offset) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const log = element("build-log");
-    moveLog(log.offsetLeft + offset[0], log.offsetTop + offset[1]);
-  };
+  element("log-toggle").onclick = toggleInstructions;
+  element("instructions-button").onclick = toggleInstructions;
 
   const unsaved = () => source !== savedSource;
   element("open").onclick = () => {
@@ -593,17 +576,42 @@ async function start() {
     if (unsaved()) event.preventDefault();
   });
   window.addEventListener("keydown", (event) => {
+    if (document.querySelector("dialog[open]")) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
       void save(event.shiftKey).catch(reportError);
       return;
     }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "o") {
+      event.preventDefault();
+      element("open").click();
+      return;
+    }
+    if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      const pane = {
+        "1": "slice-button",
+        "2": "instructions-button",
+        "3": "code-button",
+      }[event.key];
+      if (pane) {
+        event.preventDefault();
+        if (!event.repeat) element(pane).click();
+        return;
+      }
+    }
     if (
       (event.target as HTMLElement).closest(
-        ".cm-editor, input, textarea, select, dialog, #log-drag",
+        '.cm-editor, input, textarea, select, dialog, .app-menu, [contenteditable]:not([contenteditable="false"])',
       )
     )
       return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.toLowerCase() === "h" && !event.repeat) {
+      event.preventDefault();
+      const highlight = element<HTMLInputElement>("highlight");
+      highlight.checked = !highlight.checked;
+      refreshView();
+    }
     if (event.key === "ArrowRight") {
       event.preventDefault();
       select(selected + 1, true);
@@ -654,7 +662,7 @@ async function start() {
       const previous = assets.activate(prepared);
       if (previous) assets.dispose(previous);
       element("empty-assets").hidden = true;
-      element("assets-button").textContent = "Assets loaded";
+      element("asset-menu-status").textContent = `Loaded: ${baseFile.name}`;
       renderSteps();
       renderLog();
       refreshView(true);
@@ -693,13 +701,12 @@ async function start() {
   document
     .querySelector(".workspace")!
     .classList.toggle("source-hidden", sourceHidden);
-  element("code-button").classList.toggle("selected", !sourceHidden);
-  element("code-button").setAttribute("aria-pressed", String(!sourceHidden));
+  setPanelOpen("code-button", !sourceHidden);
   element<HTMLInputElement>("highlight").checked =
     preferences?.highlight ?? true;
   if (preferences?.logCollapsed) element("log-toggle").click();
-  if (preferences?.logPosition) moveLog(...preferences.logPosition);
   if (preferences?.orthographic) viewport.switchProjection(true);
+  syncProjection();
 
   // Recover the last valid world before validating an unfinished saved draft.
   if (source !== lastValid) {

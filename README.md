@@ -80,4 +80,4 @@ Game assets are user-selected local files. They are not committed or redistribut
 
 ## Follow-up
 
-Light theme and visual polish are deferred at the user's request. The current theme is functional and dark. See the roadmap for remaining verification and design work.
+The viewer uses a light theme with shared colors across the interface, source editor, and 3D viewport. See [DESIGN.md](DESIGN.md) for UI conventions and [VERIFICATION.md](VERIFICATION.md) for remaining browser verification.

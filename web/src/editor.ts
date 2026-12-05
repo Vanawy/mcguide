@@ -214,8 +214,8 @@ export function createEditor(
           {
             "&": {
               height: "100%",
-              color: "#d1dce3",
-              backgroundColor: "#11181d",
+              color: "var(--text)",
+              backgroundColor: "var(--surface)",
               fontSize: "14px",
             },
             ".cm-scroller": {
@@ -225,24 +225,25 @@ export function createEditor(
             },
             ".cm-content": { padding: "18px 0" },
             ".cm-gutters": {
-              backgroundColor: "#11181d",
+              backgroundColor: "var(--surface-subtle)",
               border: "none",
-              color: "#596973",
+              color: "var(--muted)",
               fontSize: "13px",
             },
-            ".cm-activeLine": { backgroundColor: "#1b293144" },
+            ".cm-activeLine": { backgroundColor: "var(--surface-subtle)" },
             ".cm-activeLineGutter": {
-              backgroundColor: "#1b2931",
-              color: "#b5c4cc",
+              backgroundColor: "var(--surface-hover)",
+              color: "var(--text)",
             },
-            ".cm-cursor": { borderLeftColor: "#b6ef86" },
+            ".cm-cursor": { borderLeftColor: "var(--accent)" },
             "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
-              backgroundColor: "#30463c !important",
+              backgroundColor: "var(--selection) !important",
             },
             ".cm-tooltip": {
-              backgroundColor: "#1c282f",
-              color: "#e1e9ed",
-              border: "1px solid #3a4d56",
+              backgroundColor: "var(--surface)",
+              color: "var(--text)",
+              border: "1px solid var(--border-strong)",
+              boxShadow: "var(--shadow-overlay)",
               fontSize: "14px",
             },
             ".cm-tooltip-autocomplete ul li": {
@@ -252,16 +253,16 @@ export function createEditor(
               padding: "4px 8px",
             },
             ".cm-tooltip-autocomplete ul li[aria-selected]": {
-              backgroundColor: "#344e3a",
-              color: "#d5f8bc",
+              backgroundColor: "var(--selection)",
+              color: "var(--accent-hover)",
             },
             ".cm-foldPlaceholder": {
-              color: "#b7df8d",
-              background: "#29382c",
+              color: "var(--accent)",
+              background: "var(--accent-soft)",
               border: "none",
             },
           },
-          { dark: true },
+          { dark: false },
         ),
         EditorView.contentAttributes.of({
           "aria-label": "MCGuide source editor",

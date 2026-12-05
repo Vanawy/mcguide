@@ -10,7 +10,7 @@ A Minecraft build is easier to reproduce when its construction is explained as a
 
 A local-first browser application for Minecraft Java Edition. An editable `.mcguide` document contains ordered steps with explicit additions and removals, optional titles, and optional descriptions. Each step has a preview of the accumulated build after that step. A change overlay distinguishes additions from removed-block ghosts.
 
-The main viewport supports free 3D navigation, a Blender/Godot-style orientation gizmo, orthographic views, and axis-aligned slice ranges. A floating build log presents instructions, material icons, changes, and coordinates. Source editing includes step folding, diagnostics, and icon-bearing autocomplete. Build geometry is edited through source text.
+The main viewport supports free 3D navigation, a Blender/Godot-style orientation gizmo, orthographic views, and axis-aligned slice ranges. A docked, collapsible instruction panel below the viewport presents instructions, material icons, changes, and coordinates. Source editing includes step folding, diagnostics, and icon-bearing autocomplete. Build geometry is edited through source text.
 
 The initial game target is Java **26.3**. The user supplies a local client JAR as baseline assets; ordinary Java resource-pack ZIPs can override those assets. Guide files and game assets are processed locally.
 
@@ -56,17 +56,17 @@ The agreed essentials are:
 
 ### Viewport and slices
 
-The viewport provides orbit, pan, zoom, frame-build, projection switching, and a clickable orientation gizmo. Clicking a cardinal direction snaps to its orthographic view; subsequent orbiting remains available. Camera controls operate on viewing only.
+The viewport provides orbit, pan, zoom, frame-build, adjacent Perspective/Orthographic mode buttons, and a clickable orientation gizmo without an opaque backplate. Checked items in the View menu reflect whether Slices, Instructions, and Source are open. Alt+1, Alt+2, and Alt+3 toggle these panes respectively, including during source editing; dialog input takes precedence. Projection, frame-build, and highlight controls share the application header instead of a separate viewport toolbar. Clicking a cardinal direction snaps to its orthographic view; subsequent orbiting remains available. Camera controls operate on viewing only.
 
-Slice controls expose inclusive minimum/maximum block coordinates along X, Y, and Z, with sliders and numeric input. Equal bounds select one layer; ranges reveal a slab or box. A reset restores the whole build. Slices remain independent of camera rotation and persist while changing steps. The app must rebuild visibility/culling so newly exposed faces are visible. Slicing does not change stored block states or exported guide text.
+Slice controls expose inclusive minimum/maximum block coordinates along X, Y, and Z, with sliders and numeric input. Axis buttons display only X, Y, or Z in red, green, and blue; full direction names remain in tooltips and accessible labels. Equal bounds select one layer; ranges reveal a slab or box. A reset restores the whole build. Slices remain independent of camera rotation and persist while changing steps. The app must rebuild visibility/culling so newly exposed faces are visible. Slicing does not change stored block states or exported guide text.
 
-Additions use a green overlay; removals use distinguishable red ghosts from the previous snapshot, including the removed block's previous state. Replacements show both without an unreadable coplanar artifact. Overlays respect the active slices and have labels/legend so color alone is not the only signal. A toggle hides change overlays.
+Additions use a green overlay; removals use distinguishable red ghosts from the previous snapshot, including the removed block's previous state. Replacements show both without an unreadable coplanar artifact. Overlays respect the active slices. Operation signs, material names, and quantities remain in the instruction log; the viewport omits the redundant Added/Removed legend. A toggle hides change overlays, with a visible `H` key hint. The shortcut operates outside text fields, source editing, menus, and dialogs.
 
 ### Step navigation and log
 
-Selecting a step updates the main preview, source context, instructions, and change log. Previous/next controls are available without interfering with text editing shortcuts. Each step has a lazily generated, cached cumulative thumbnail. Proposed default: thumbnails use a consistent overview camera; the selected viewport keeps its own camera and slicing controls.
+Selecting a step updates the main preview, source context, instructions, and change log. Previous/next controls, a single step count, a hollow progress ring, and Collapse share the instructions header, replacing the separate navigation footer. Navigation remains available when the instruction body is collapsed and does not interfere with text editing shortcuts. The step rail begins with the guide title and a compact row containing the step count and total changes; the target Java version appears beside the filename. Each step has a lazily generated, cached cumulative thumbnail. Proposed default: thumbnails use a consistent overview camera; the selected viewport keeps its own camera and slicing controls.
 
-The build log is a movable, collapsible floating panel with a docked layout on smaller windows. It shows the selected step's rendered title/description and groups additions/removals by material with icons, quantities, and expandable coordinates. Instruction-only steps have unchanged geometry and an empty change list. Missing titles fall back to `Step N`, using one-based user-facing numbering.
+The build log is a collapsible instruction panel docked below the viewport at all window sizes, so it does not cover the build. It shows the selected step's rendered title/description and groups additions/removals by material with icons, quantities, and expandable coordinates. Instruction-only steps have unchanged geometry and an empty change list. Missing titles fall back to `Step N`, using one-based user-facing numbering.
 
 ### Source editor
 
@@ -76,7 +76,7 @@ Changes trigger debounced validation of the complete guide. A new valid document
 
 ### Local files and assets
 
-Use browser local-file APIs for Open, Save, and Save As where supported. Provide file-input and download fallbacks where in-place saving is unavailable. The UI distinguishes a saved file from a downloaded copy, and protects unsaved source when replacing a guide.
+Group File, View, and Assets menus beside the current filename. File provides Open, Save, and Save As; View contains pane visibility toggles; Assets provides Update assets. Use browser local-file APIs for Open, Save, and Save As where supported. Provide file-input and download fallbacks where in-place saving is unavailable. The UI distinguishes a saved file from a downloaded copy, and protects unsaved source when replacing a guide.
 
 Baseline assets come from a user-selected Java 26.3 client JAR. Optional ordinary Java resource-pack ZIPs override it using library-defined pack precedence. Asset changes rebuild scenes and invalidate affected icons/thumbnails. Reuse local assets/preferences through browser storage or remembered handles where supported; storage denial, missing permissions, or quota exhaustion must leave file selection usable. Clearing remembered assets is available.
 
@@ -128,6 +128,17 @@ The primary seam is the Rust **source-to-validated-guide/replay** interface, reu
 - A local baseline JAR plus an optional resource-pack ZIP renders a guide without uploading files; storage failures have a usable fallback.
 - Opening/editing/saving works with local files, and invalid edits clearly retain the last valid preview.
 
+## Future features — not yet specified
+
+These are deferred feature notes, separate from the current format contract and acceptance criteria. Record them for later specification; do not expand them into an interview or implementation yet.
+
+- **Build origin:** allow a guide to specify the build's origin explicitly.
+- **Visible origin block:** allow a block to identify the build's `0,0,0` position visually in the viewport, helping the reader orient the build.
+- **Coordinate references in descriptions:** support references to individual block coordinates and ranges of blocks in description text. Render an associated button/action that highlights the referenced blocks or region in the viewport.
+- **Cuboid ranges in block commands:** allow one block type to describe a full 3D area using two corner coordinates, with proposed notation `x,y,z..x,y,z` (for example, `+ stone @ 0,0,0..4,2,6`). This is future placement/removal syntax, distinct from references in description text; it is not supported by the current parser. Bound inclusivity, corner ordering, overlap/conflict validation, and removal behavior remain to be specified later.
+
+The exact syntax, origin semantics, validation, and interaction with selected steps and active slices remain undecided.
+
 ## Out of scope
 
 - Visual block editing, brush tools, or dragging blocks in 2D/3D.
@@ -138,9 +149,9 @@ The primary seam is the Rust **source-to-validated-guide/replay** interface, reu
 
 ## Further notes
 
-This specification captures the approved interview decisions and implementation defaults. The shared parser/validator now validates the skill's example. No Git publication has been performed. Light-theme design and visual polish were explicitly deferred after the first rendering check.
+This specification captures the approved interview decisions and implementation defaults. The shared parser/validator now validates the skill's example. The initially deferred light-theme pass is now implemented; see DESIGN.md and VERIFICATION.md for its conventions and verification limits.
 
-No project issue tracker or triage labels were provided. The specification remains local. `/setup-matt-pocock-skills` can configure tracker publication if requested later; this task does not authorize an external issue or Git publication.
+No project issue tracker or triage labels were provided. Issue publication requires a separate request. Git commits and pushes require the user's explicit approval.
 
 ### Source evidence for implementation choices
 

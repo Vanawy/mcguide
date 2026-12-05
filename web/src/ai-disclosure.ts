@@ -1,5 +1,5 @@
 import disclosureSource from "../../AI_DISCLOSURE.md?raw";
-import aiXIcon from "./assets/ai-x-dark.svg";
+import aiXIcon from "./assets/ai-x-light.svg";
 import { recall, remember } from "./storage";
 
 const acknowledgmentKey = "ai-disclosure-acknowledged";

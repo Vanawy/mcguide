@@ -1,0 +1,605 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T22:04:46.883016+00:00",
+  "title": "Design System: MCGuide",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Medium slate canvas",
+        "canonical": "#aab8c3",
+        "tonalRamp": [
+          "oklch(15% 0.0100 241.4)",
+          "oklch(26% 0.0161 241.4)",
+          "oklch(38% 0.0206 241.4)",
+          "oklch(49% 0.0221 241.4)",
+          "oklch(61% 0.0208 241.4)",
+          "oklch(72% 0.0170 241.4)",
+          "oklch(84% 0.0107 241.4)",
+          "oklch(95% 0.0035 241.4)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(26% 0.0000 89.9)",
+          "oklch(38% 0.0000 89.9)",
+          "oklch(49% 0.0000 89.9)",
+          "oklch(61% 0.0000 89.9)",
+          "oklch(72% 0.0000 89.9)",
+          "oklch(84% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "displayName": "Surface subtle",
+        "canonical": "#f7f9fa",
+        "tonalRamp": [
+          "oklch(15% 0.0011 228.8)",
+          "oklch(26% 0.0018 228.8)",
+          "oklch(38% 0.0023 228.8)",
+          "oklch(49% 0.0025 228.8)",
+          "oklch(61% 0.0024 228.8)",
+          "oklch(72% 0.0019 228.8)",
+          "oklch(84% 0.0012 228.8)",
+          "oklch(95% 0.0004 228.8)"
+        ]
+      },
+      "surface-hover": {
+        "role": "neutral",
+        "displayName": "Surface hover",
+        "canonical": "#eef2f4",
+        "tonalRamp": [
+          "oklch(15% 0.0023 228.8)",
+          "oklch(26% 0.0037 228.8)",
+          "oklch(38% 0.0047 228.8)",
+          "oklch(49% 0.0051 228.8)",
+          "oklch(61% 0.0048 228.8)",
+          "oklch(72% 0.0039 228.8)",
+          "oklch(84% 0.0024 228.8)",
+          "oklch(95% 0.0008 228.8)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Slate ink",
+        "canonical": "#202a31",
+        "tonalRamp": [
+          "oklch(15% 0.0086 238.9)",
+          "oklch(26% 0.0139 238.9)",
+          "oklch(38% 0.0177 238.9)",
+          "oklch(49% 0.0190 238.9)",
+          "oklch(61% 0.0179 238.9)",
+          "oklch(72% 0.0147 238.9)",
+          "oklch(84% 0.0092 238.9)",
+          "oklch(95% 0.0030 238.9)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#596773",
+        "tonalRamp": [
+          "oklch(15% 0.0116 244.2)",
+          "oklch(26% 0.0187 244.2)",
+          "oklch(38% 0.0239 244.2)",
+          "oklch(49% 0.0256 244.2)",
+          "oklch(61% 0.0241 244.2)",
+          "oklch(72% 0.0198 244.2)",
+          "oklch(84% 0.0124 244.2)",
+          "oklch(95% 0.0040 244.2)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "canonical": "#d6dfe4",
+        "tonalRamp": [
+          "oklch(15% 0.0054 231.7)",
+          "oklch(26% 0.0087 231.7)",
+          "oklch(38% 0.0111 231.7)",
+          "oklch(49% 0.0119 231.7)",
+          "oklch(61% 0.0112 231.7)",
+          "oklch(72% 0.0092 231.7)",
+          "oklch(84% 0.0057 231.7)",
+          "oklch(95% 0.0019 231.7)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Border strong",
+        "canonical": "#7d8f9b",
+        "tonalRamp": [
+          "oklch(15% 0.0125 237.1)",
+          "oklch(26% 0.0200 237.1)",
+          "oklch(38% 0.0255 237.1)",
+          "oklch(49% 0.0275 237.1)",
+          "oklch(61% 0.0259 237.1)",
+          "oklch(72% 0.0212 237.1)",
+          "oklch(84% 0.0132 237.1)",
+          "oklch(95% 0.0043 237.1)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Forest green",
+        "canonical": "#2e6944",
+        "tonalRamp": [
+          "oklch(15% 0.0393 153.9)",
+          "oklch(26% 0.0631 153.9)",
+          "oklch(38% 0.0804 153.9)",
+          "oklch(49% 0.0865 153.9)",
+          "oklch(61% 0.0814 153.9)",
+          "oklch(72% 0.0666 153.9)",
+          "oklch(84% 0.0417 153.9)",
+          "oklch(95% 0.0135 153.9)"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Accent hover",
+        "canonical": "#235638",
+        "tonalRamp": [
+          "oklch(15% 0.0340 155.2)",
+          "oklch(26% 0.0546 155.2)",
+          "oklch(38% 0.0697 155.2)",
+          "oklch(49% 0.0749 155.2)",
+          "oklch(61% 0.0705 155.2)",
+          "oklch(72% 0.0577 155.2)",
+          "oklch(84% 0.0361 155.2)",
+          "oklch(95% 0.0117 155.2)"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "On accent",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.0000 89.9)",
+          "oklch(26% 0.0000 89.9)",
+          "oklch(38% 0.0000 89.9)",
+          "oklch(49% 0.0000 89.9)",
+          "oklch(61% 0.0000 89.9)",
+          "oklch(72% 0.0000 89.9)",
+          "oklch(84% 0.0000 89.9)",
+          "oklch(95% 0.0000 89.9)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Accent soft",
+        "canonical": "#e9f2e7",
+        "tonalRamp": [
+          "oklch(15% 0.0079 140.0)",
+          "oklch(26% 0.0127 140.0)",
+          "oklch(38% 0.0162 140.0)",
+          "oklch(49% 0.0174 140.0)",
+          "oklch(61% 0.0164 140.0)",
+          "oklch(72% 0.0134 140.0)",
+          "oklch(84% 0.0084 140.0)",
+          "oklch(95% 0.0027 140.0)"
+        ]
+      },
+      "selection": {
+        "role": "primary",
+        "displayName": "Selection",
+        "canonical": "#dcebd7",
+        "tonalRamp": [
+          "oklch(15% 0.0141 137.8)",
+          "oklch(26% 0.0227 137.8)",
+          "oklch(38% 0.0289 137.8)",
+          "oklch(49% 0.0311 137.8)",
+          "oklch(61% 0.0293 137.8)",
+          "oklch(72% 0.0240 137.8)",
+          "oklch(84% 0.0150 137.8)",
+          "oklch(95% 0.0049 137.8)"
+        ]
+      },
+      "added": {
+        "role": "status",
+        "displayName": "Added",
+        "canonical": "#286140",
+        "tonalRamp": [
+          "oklch(15% 0.0369 155.5)",
+          "oklch(26% 0.0593 155.5)",
+          "oklch(38% 0.0757 155.5)",
+          "oklch(49% 0.0813 155.5)",
+          "oklch(61% 0.0766 155.5)",
+          "oklch(72% 0.0627 155.5)",
+          "oklch(84% 0.0392 155.5)",
+          "oklch(95% 0.0127 155.5)"
+        ]
+      },
+      "removed": {
+        "role": "status",
+        "displayName": "Removed",
+        "canonical": "#b42332",
+        "tonalRamp": [
+          "oklch(15% 0.0726 21.8)",
+          "oklch(26% 0.1166 21.8)",
+          "oklch(38% 0.1488 21.8)",
+          "oklch(49% 0.1599 21.8)",
+          "oklch(61% 0.1505 21.8)",
+          "oklch(72% 0.1233 21.8)",
+          "oklch(84% 0.0771 21.8)",
+          "oklch(95% 0.0250 21.8)"
+        ]
+      },
+      "error-soft": {
+        "role": "status",
+        "displayName": "Error soft",
+        "canonical": "#fff1f2",
+        "tonalRamp": [
+          "oklch(15% 0.0069 12.4)",
+          "oklch(26% 0.0111 12.4)",
+          "oklch(38% 0.0141 12.4)",
+          "oklch(49% 0.0152 12.4)",
+          "oklch(61% 0.0143 12.4)",
+          "oklch(72% 0.0117 12.4)",
+          "oklch(84% 0.0073 12.4)",
+          "oklch(95% 0.0024 12.4)"
+        ]
+      },
+      "error-border": {
+        "role": "status",
+        "displayName": "Error border",
+        "canonical": "#e8b3ba",
+        "tonalRamp": [
+          "oklch(15% 0.0283 9.7)",
+          "oklch(26% 0.0454 9.7)",
+          "oklch(38% 0.0579 9.7)",
+          "oklch(49% 0.0622 9.7)",
+          "oklch(61% 0.0586 9.7)",
+          "oklch(72% 0.0480 9.7)",
+          "oklch(84% 0.0300 9.7)",
+          "oklch(95% 0.0097 9.7)"
+        ]
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "#80500e",
+        "tonalRamp": [
+          "oklch(15% 0.0446 67.9)",
+          "oklch(26% 0.0717 67.9)",
+          "oklch(38% 0.0914 67.9)",
+          "oklch(49% 0.0983 67.9)",
+          "oklch(61% 0.0925 67.9)",
+          "oklch(72% 0.0758 67.9)",
+          "oklch(84% 0.0474 67.9)",
+          "oklch(95% 0.0154 67.9)"
+        ]
+      },
+      "warning-soft": {
+        "role": "status",
+        "displayName": "Warning soft",
+        "canonical": "#fff8e6",
+        "tonalRamp": [
+          "oklch(15% 0.0112 89.2)",
+          "oklch(26% 0.0181 89.2)",
+          "oklch(38% 0.0230 89.2)",
+          "oklch(49% 0.0248 89.2)",
+          "oklch(61% 0.0233 89.2)",
+          "oklch(72% 0.0191 89.2)",
+          "oklch(84% 0.0119 89.2)",
+          "oklch(95% 0.0039 89.2)"
+        ]
+      },
+      "warning-border": {
+        "role": "status",
+        "displayName": "Warning border",
+        "canonical": "#d7bd85",
+        "tonalRamp": [
+          "oklch(15% 0.0358 85.8)",
+          "oklch(26% 0.0574 85.8)",
+          "oklch(38% 0.0733 85.8)",
+          "oklch(49% 0.0788 85.8)",
+          "oklch(61% 0.0741 85.8)",
+          "oklch(72% 0.0607 85.8)",
+          "oklch(84% 0.0380 85.8)",
+          "oklch(95% 0.0123 85.8)"
+        ]
+      },
+      "grid-major": {
+        "role": "neutral",
+        "displayName": "Grid major",
+        "canonical": "#879aa8",
+        "tonalRamp": [
+          "oklch(15% 0.0136 239.9)",
+          "oklch(26% 0.0218 239.9)",
+          "oklch(38% 0.0279 239.9)",
+          "oklch(49% 0.0299 239.9)",
+          "oklch(61% 0.0282 239.9)",
+          "oklch(72% 0.0231 239.9)",
+          "oklch(84% 0.0144 239.9)",
+          "oklch(95% 0.0047 239.9)"
+        ]
+      },
+      "grid-minor": {
+        "role": "neutral",
+        "displayName": "Grid minor",
+        "canonical": "#9faeba",
+        "tonalRamp": [
+          "oklch(15% 0.0110 242.0)",
+          "oklch(26% 0.0176 242.0)",
+          "oklch(38% 0.0225 242.0)",
+          "oklch(49% 0.0241 242.0)",
+          "oklch(61% 0.0227 242.0)",
+          "oklch(72% 0.0186 242.0)",
+          "oklch(84% 0.0116 242.0)",
+          "oklch(95% 0.0038 242.0)"
+        ]
+      },
+      "overlay-added": {
+        "role": "status",
+        "displayName": "Overlay added",
+        "canonical": "#187640",
+        "tonalRamp": [
+          "oklch(15% 0.0544 152.6)",
+          "oklch(26% 0.0873 152.6)",
+          "oklch(38% 0.1113 152.6)",
+          "oklch(49% 0.1197 152.6)",
+          "oklch(61% 0.1127 152.6)",
+          "oklch(72% 0.0923 152.6)",
+          "oklch(84% 0.0577 152.6)",
+          "oklch(95% 0.0187 152.6)"
+        ]
+      },
+      "overlay-removed": {
+        "role": "status",
+        "displayName": "Overlay removed",
+        "canonical": "#c42f42",
+        "tonalRamp": [
+          "oklch(15% 0.0726 19.3)",
+          "oklch(26% 0.1166 19.3)",
+          "oklch(38% 0.1488 19.3)",
+          "oklch(49% 0.1599 19.3)",
+          "oklch(61% 0.1505 19.3)",
+          "oklch(72% 0.1233 19.3)",
+          "oklch(84% 0.0771 19.3)",
+          "oklch(95% 0.0250 19.3)"
+        ]
+      },
+      "axis-z": {
+        "role": "status",
+        "displayName": "Z axis blue",
+        "canonical": "#245fa5",
+        "tonalRamp": [
+          "oklch(15% 0.0580 254.9)",
+          "oklch(26% 0.0932 254.9)",
+          "oklch(38% 0.1188 254.9)",
+          "oklch(49% 0.1278 254.9)",
+          "oklch(61% 0.1203 254.9)",
+          "oklch(72% 0.0985 254.9)",
+          "oklch(84% 0.0616 254.9)",
+          "oklch(95% 0.0200 254.9)"
+        ]
+      },
+      "axis-z-soft": {
+        "role": "status",
+        "displayName": "Z axis selection tint",
+        "canonical": "#edf4ff",
+        "tonalRamp": [
+          "oklch(15% 0.0075 259.4)",
+          "oklch(26% 0.0121 259.4)",
+          "oklch(38% 0.0154 259.4)",
+          "oklch(49% 0.0165 259.4)",
+          "oklch(61% 0.0156 259.4)",
+          "oklch(72% 0.0127 259.4)",
+          "oklch(84% 0.0080 259.4)",
+          "oklch(95% 0.0026 259.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Dialog headings."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Selected-step headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Build-log instructions."
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Button labels."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Panel headings."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Secondary step metadata."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Source editing."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The .mcguide text identity."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-overlay",
+        "value": "0 8px 28px rgb(32 42 49 / 14%)",
+        "purpose": "Floating surfaces and completion tooltip."
+      },
+      {
+        "name": "shadow-dialog",
+        "value": "0 24px 80px rgb(32 42 49 / 22%)",
+        "purpose": "Native dialog elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-state",
+        "value": "background 0.15s, border-color 0.15s",
+        "purpose": "Control hover transitions; disabled under prefers-reduced-motion."
+      },
+      {
+        "name": "step-progress",
+        "value": "stroke-dashoffset 0.2s",
+        "purpose": "Step progress changes; disabled under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1650px"
+      },
+      {
+        "name": "compact",
+        "value": "1250px"
+      },
+      {
+        "name": "source-overlay",
+        "value": "1000px"
+      },
+      {
+        "name": "steps-strip",
+        "value": "650px"
+      }
+    ],
+    "backdrop": {
+      "dialog": "rgb(32 42 49 / 32%)"
+    },
+    "tonalRampNote": "Derived preview-only OKLCH ramps; not extra implementation tokens."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Existing primary action style.",
+      "html": "<button class=\"ds-button-primary\">Load assets</button>",
+      "css": ".ds-button-primary {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; background: var(--accent, #2e6944);\n  color: var(--on-accent, #ffffff);\n  border-color: var(--accent, #2e6944);} .ds-button-primary:hover {background: var(--accent-hover, #235638);\n  border-color: var(--accent-hover, #235638);} .ds-button-primary:focus-visible {outline: 2px solid var(--accent, #2e6944); outline-offset: 3px;} .ds-button-primary:disabled, .ds-button-primary:disabled:hover {color: var(--muted, #596773);\n  background: var(--surface-subtle, #f7f9fa);\n  border-color: var(--border, #d6dfe4);\n  cursor: default;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Existing secondary action style.",
+      "html": "<button class=\"ds-button-secondary\">Open guide</button>",
+      "css": ".ds-button-secondary {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-button-secondary:hover {background: var(--surface-hover, #eef2f4);\n  border-color: var(--border-strong, #7d8f9b);} .ds-button-secondary:focus-visible {outline: 2px solid var(--accent, #2e6944); outline-offset: 3px;} .ds-button-secondary:disabled, .ds-button-secondary:disabled:hover {color: var(--muted, #596773);\n  background: var(--surface-subtle, #f7f9fa);\n  border-color: var(--border, #d6dfe4);\n  cursor: default;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Existing quiet action style.",
+      "html": "<button class=\"ds-button-quiet\">Save as</button>",
+      "css": ".ds-button-quiet {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; background: transparent;} .ds-button-quiet:hover {background: var(--surface-hover, #eef2f4);} .ds-button-quiet:focus-visible {outline: 2px solid var(--accent, #2e6944); outline-offset: 3px;} .ds-button-quiet:disabled, .ds-button-quiet:disabled:hover {color: var(--muted, #596773);\n  background: var(--surface-subtle, #f7f9fa);\n  border-color: var(--border, #d6dfe4);\n  cursor: default;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    },
+    {
+      "name": "Selected Button",
+      "kind": "button",
+      "refersTo": "button-selected",
+      "description": "Existing selected action style.",
+      "html": "<button class=\"ds-button-selected\">Source</button>",
+      "css": ".ds-button-selected {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; background: var(--accent-soft, #e9f2e7);\n  border-color: var(--accent, #2e6944);\n  color: var(--added, #286140);} .ds-button-selected:hover {background: var(--selection, #dcebd7);} .ds-button-selected:focus-visible {outline: 2px solid var(--accent, #2e6944); outline-offset: 3px;} .ds-button-selected:disabled, .ds-button-selected:disabled:hover {color: var(--muted, #596773);\n  background: var(--surface-subtle, #f7f9fa);\n  border-color: var(--border, #d6dfe4);\n  cursor: default;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    },
+    {
+      "name": "Slice Number Input",
+      "kind": "input",
+      "refersTo": "number-input",
+      "description": "Numeric layer boundary.",
+      "html": "<label class=\"ds-field\">From<input type=\"number\" value=\"0\" class=\"ds-input\"></label>",
+      "css": ".ds-field {font-size: 12px;\n  color: var(--muted, #596773);\n  flex: 1; display:block; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-input {width: 100%;\n  margin-top: 5px;\n  padding: 7px;\n  background: var(--surface-subtle, #f7f9fa);\n  border: 1px solid var(--border-strong, #7d8f9b);\n  border-radius: 5px;\n  color: var(--text, #202a31);\n  font-size: 14px;} .ds-input:focus-visible {outline: 2px solid var(--accent, #2e6944); outline-offset: 3px;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    },
+    {
+      "name": "Step Count Chip",
+      "kind": "chip",
+      "refersTo": "step-chip",
+      "description": "Informational count, not a clickable control.",
+      "html": "<span class=\"ds-chip\">3 steps</span>",
+      "css": ".ds-chip {border: 1px solid var(--border, #d6dfe4);\n  background: var(--accent-soft, #e9f2e7);\n  color: var(--added, #286140);\n  border-radius: 5px;\n  letter-spacing: 0;\n  font-size: 12px;\n  font-weight: 500;\n  padding: 3px 6px; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    },
+    {
+      "name": "Build Step Card",
+      "kind": "card",
+      "refersTo": "step-card",
+      "description": "A step title and its change counts, without game assets in the preview.",
+      "html": "<button class=\"ds-card\"><span class=\"ds-card-title\">Foundation</span><span class=\"ds-card-stats\"><span class=\"ds-added\">+ 12</span><span class=\"ds-removed\">− 0</span></span></button>",
+      "css": ".ds-card {display: block;\n  width: 100%;\n  margin-bottom: 10px;\n  padding: 0;\n  text-align: left;\n  background: var(--surface, #ffffff);\n  border: 1px solid var(--border, #d6dfe4);\n  border-radius: 8px;\n  overflow: hidden;\n  color: var(--text, #202a31);\n  white-space: normal; width:210px; padding:10px 11px; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; cursor:pointer;} .ds-card:hover {background: var(--surface-hover, #eef2f4);} .ds-card:focus-visible {outline: 2px solid var(--accent, #2e6944); outline-offset: 3px;} .ds-card-title {font-size: 14px;\n  line-height: 1.5;\n  font-weight: 600;\n  display: block;} .ds-card-stats {display: flex;\n  gap: 10px;\n  margin-top: 6px;\n  font-size: 12px;\n  color: var(--muted, #596773);} .ds-added {color: var(--added, #286140);} .ds-removed {color: var(--removed, #b42332);} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    },
+    {
+      "name": "Instruction Navigation Header",
+      "kind": "nav",
+      "refersTo": "step-navigation",
+      "description": "Navigation and one step count share the instruction heading.",
+      "html": "<nav class=\"ds-heading\" aria-label=\"Step navigation\"><div class=\"ds-controls\"><button class=\"ds-prev\">Previous</button><button class=\"ds-next\">Next step</button><span class=\"ds-current\"><svg class=\"ds-progress\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle class=\"ds-track\" cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke-width=\"3\"/><circle class=\"ds-value\" cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke-width=\"3\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"60\" transform=\"rotate(-90 12 12)\"/></svg><span>Step 2 of 5</span></span></div><button class=\"ds-collapse\">Collapse</button></nav>",
+      "css": ".ds-heading {position: relative;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px;\n  border-bottom: 1px solid var(--border, #d6dfe4);\n  font-size: 13px;\n  color: var(--text, #202a31);\n  flex-shrink: 0;font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-controls {display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 4px;} .ds-prev, .ds-next {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;padding: 6px 10px;} .ds-next {background: var(--accent, #2e6944);\n  color: var(--on-accent, #ffffff);\n  border-color: var(--accent, #2e6944);} .ds-prev:hover {background: var(--surface-hover, #eef2f4);\n  border-color: var(--border-strong, #7d8f9b);} .ds-next:hover {background: var(--accent-hover, #235638);\n  border-color: var(--accent-hover, #235638);} .ds-prev:focus-visible, .ds-next:focus-visible, .ds-collapse:focus-visible {outline:2px solid var(--accent, #2e6944);outline-offset:3px;} .ds-current {display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  margin-left: 6px;\n  color: var(--text, #202a31);\n  font-size: 13px;\n  font-weight: 500;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;} .ds-progress {display: block;\n  width: 24px;\n  height: 24px;\n  flex-shrink: 0;} .ds-track {stroke: var(--selection, #dcebd7);} .ds-value {stroke: var(--accent, #2e6944);\n  stroke-linecap: round;\n  transition: stroke-dashoffset 0.2s;} .ds-collapse {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;font-size: 14px;\n  padding: 3px 6px;\n  border: 0;\n  background: transparent;\n  color: var(--muted, #596773);} .ds-collapse:hover {color: var(--accent, #2e6944);\n  background: var(--accent-soft, #e9f2e7);} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] {transition:none;} }"
+    },
+    {
+      "name": "Docked Instructions",
+      "kind": "custom",
+      "refersTo": "build-log",
+      "description": "Instructions below the canvas, without covering build geometry.",
+      "html": "<section class=\"ds-log\"><div class=\"ds-heading\"><div class=\"ds-controls\"><button class=\"ds-prev\">Previous</button><button class=\"ds-next\">Next step</button><span class=\"ds-current\"><svg class=\"ds-progress\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle class=\"ds-track\" cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke-width=\"3\"/><circle class=\"ds-value\" cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke-width=\"3\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"60\" transform=\"rotate(-90 12 12)\"/></svg><span>Step 2 of 5</span></span></div><button class=\"ds-collapse\">Collapse</button></div><div class=\"ds-body\"><h2>Foundation</h2><p>Place the stone foundation.</p></div></section>",
+      "css": ".ds-heading {position: relative;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px;\n  border-bottom: 1px solid var(--border, #d6dfe4);\n  font-size: 13px;\n  color: var(--text, #202a31);\n  flex-shrink: 0;font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-controls {display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 4px;} .ds-prev, .ds-next {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;padding: 6px 10px;} .ds-next {background: var(--accent, #2e6944);\n  color: var(--on-accent, #ffffff);\n  border-color: var(--accent, #2e6944);} .ds-prev:hover {background: var(--surface-hover, #eef2f4);\n  border-color: var(--border-strong, #7d8f9b);} .ds-next:hover {background: var(--accent-hover, #235638);\n  border-color: var(--accent-hover, #235638);} .ds-prev:focus-visible, .ds-next:focus-visible, .ds-collapse:focus-visible {outline:2px solid var(--accent, #2e6944);outline-offset:3px;} .ds-current {display: inline-flex;\n  align-items: center;\n  gap: 7px;\n  margin-left: 6px;\n  color: var(--text, #202a31);\n  font-size: 13px;\n  font-weight: 500;\n  white-space: nowrap;\n  font-variant-numeric: tabular-nums;} .ds-progress {display: block;\n  width: 24px;\n  height: 24px;\n  flex-shrink: 0;} .ds-track {stroke: var(--selection, #dcebd7);} .ds-value {stroke: var(--accent, #2e6944);\n  stroke-linecap: round;\n  transition: stroke-dashoffset 0.2s;} .ds-collapse {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;font-size: 14px;\n  padding: 3px 6px;\n  border: 0;\n  background: transparent;\n  color: var(--muted, #596773);} .ds-collapse:hover {color: var(--accent, #2e6944);\n  background: var(--accent-soft, #e9f2e7);}.ds-log {position: static;\n  width: auto;\n  height: clamp(180px, 26vh, 260px);\n  max-height: 36%;\n  background: var(--surface, #ffffff);\n  border-top: 1px solid var(--border, #d6dfe4);\n  border-radius: 0;\n  display: flex;\n  flex-direction: column;\n  overflow: hidden;\n  flex-shrink: 0;height:auto;max-height:none;font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;color:var(--text, #202a31);} .ds-body {padding: 16px;\n  overflow: auto;\n  scrollbar-width: thin;} .ds-body h2 {font-size: 18px;\n  line-height: 1.5;\n  font-weight: 600;\n  margin: 0 0 8px;\n  letter-spacing: -0.2px;} .ds-body p {font-size: 16px;\n  line-height: 1.6;\n  color: var(--text, #202a31);\n  white-space: pre-wrap;\n  margin: 0 0 14px;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] {transition:none;} }"
+    },
+    {
+      "name": "Projection Buttons",
+      "kind": "custom",
+      "refersTo": "projection-control",
+      "description": "Two visible projection modes, synchronized with the orientation gizmo.",
+      "html": "<div class=\"ds-projection\" role=\"group\" aria-label=\"View projection\"><button class=\"ds-selected\" aria-pressed=\"true\" title=\"Perspective projection\">Persp</button><button aria-pressed=\"false\" title=\"Orthographic projection\">Ortho</button></div>",
+      "css": ".ds-projection {display: inline-flex;\n  gap: 3px;\n  padding: 3px;\n  background: var(--surface-subtle, #f7f9fa);\n  border-radius: 8px;} .ds-projection button {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-size: 14px;\n  padding: 6px 10px;\n  background: transparent; min-width: 58px;\n  padding: 5px 8px;\n  border-color: transparent; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif;} .ds-projection button.ds-selected {background: var(--accent-soft, #e9f2e7);\n  border-color: var(--accent, #2e6944);\n  color: var(--added, #286140); border-color: var(--accent, #2e6944);} .ds-projection button:hover {background:var(--surface-hover, #eef2f4);} .ds-projection button.ds-selected:hover {background:var(--selection, #dcebd7);} .ds-projection button:focus-visible {outline:2px solid var(--accent, #2e6944);outline-offset:3px;} @media (prefers-reduced-motion: reduce) {.ds-projection button {transition:none;}}"
+    },
+    {
+      "name": "Application Menu",
+      "kind": "nav",
+      "refersTo": "menu-popup",
+      "description": "The open File menu; actions sit next to the current filename.",
+      "html": "<div class=\"ds-menu-preview\"><button class=\"ds-menu-trigger\" aria-expanded=\"true\" aria-haspopup=\"menu\">File</button><div class=\"ds-menu-popup\" role=\"menu\" aria-label=\"File\"><button role=\"menuitem\">Open guide…<kbd>Ctrl O</kbd></button><button role=\"menuitem\">Save<kbd>Ctrl S</kbd></button><button role=\"menuitem\">Save as…<kbd>Ctrl Shift S</kbd></button></div></div>",
+      "css": ".ds-menu-preview {font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; color:var(--text, #202a31);} .ds-menu-trigger {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; background: transparent;\n  border-color: transparent;\n  padding: 7px 10px; background:var(--accent-soft, #e9f2e7);} .ds-menu-trigger:hover {background:var(--selection, #dcebd7);} .ds-menu-trigger:focus-visible, .ds-menu-popup button:focus-visible {outline: 2px solid var(--accent, #2e6944); outline-offset: 3px;} .ds-menu-popup {position: fixed;\n  z-index: 20;\n  width: 270px;\n  max-width: calc(100vw - 16px);\n  padding: 5px;\n  background: var(--surface, #ffffff);\n  border-radius: 8px;\n  box-shadow: var(--shadow-overlay, 0 8px 28px rgb(32 42 49 / 14%)); position:relative; margin-top:6px;} .ds-menu-popup button {border: 1px solid var(--border-strong, #7d8f9b);\n  background: var(--surface, #ffffff);\n  color: var(--text, #202a31);\n  border-radius: 7px;\n  padding: 9px 14px;\n  cursor: pointer;\n  font-size: 14px;\n  font-weight: 600;\n  white-space: nowrap;\n  transition:\n    background 0.15s,\n    border-color 0.15s; font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 16px;\n  width: 100%;\n  padding: 9px 10px;\n  border: 0;\n  background: transparent;\n  text-align: left;\n  font-weight: 400;} .ds-menu-popup button:hover, .ds-menu-popup button:focus-visible {background:var(--selection, #dcebd7); color:var(--accent-hover, #235638);} .ds-menu-popup kbd {color: var(--muted, #596773);\n  font:\n    12px ui-monospace,\n    monospace;} @media (prefers-reduced-motion: reduce) { [class^=\"ds-\"] { transition: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Local build workbench",
+    "overview": "MCGuide uses a restrained light interface for reading Minecraft build instructions and inspecting textured builds. White panels, a medium slate canvas, and dark slate text keep the build visible; forest green identifies actions and selection. Familiar controls and readable task text take priority over decoration.",
+    "keyCharacteristics": [
+      "Light surfaces with a restrained forest-green accent.",
+      "System typography, compact controls, and readable build-log prose.",
+      "Shared palette across the browser UI, source editor, and 3D viewport."
+    ],
+    "rules": [
+      {
+        "name": "Shared Palette",
+        "body": "Keep the browser UI, CodeMirror, and Three.js canvas on the same semantic color tokens.",
+        "section": "colors"
+      },
+      {
+        "name": "Reflow Before Shrinking",
+        "body": "Reflow workspace regions before reducing task text or control sizes.",
+        "section": "typography"
+      },
+      {
+        "name": "Flat Panels, Lifted Overlays",
+        "body": "Use borders for ordinary panels and soft offset shadows for floating surfaces.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do preserve the `.mcguide`, divider, and official AI:X icon arrangement.",
+      "Do pair change colors with operation signs and errors with explanatory text.",
+      "Do preserve keyboard focus, readable disabled states, and reduced-motion behavior."
+    ],
+    "donts": [
+      "Don't add generated brand artwork or a new logo in place of the text wordmark.",
+      "Don't introduce new font dependencies for the operating UI.",
+      "Don't claim rendered visual verification from source checks alone."
+    ]
+  }
+}
