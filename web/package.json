@@ -1,0 +1,32 @@
+{
+  "name": "mcguide-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "npm run wasm",
+    "wasm": "node scripts/build-wasm.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "check": "tsc --noEmit",
+    "test:wasm": "node scripts/check-wasm.mjs",
+    "build": "npm run wasm && npm run check && vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.20.0",
+    "@codemirror/commands": "^6.10.0",
+    "@codemirror/language": "^6.12.0",
+    "@codemirror/lint": "^6.9.0",
+    "@codemirror/search": "^6.5.0",
+    "@codemirror/state": "^6.5.0",
+    "@codemirror/view": "^6.44.2",
+    "block-model-renderer": "3.3.0",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.183.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.0",
+    "vite": "8.4.1"
+  }
+}

@@ -1,0 +1,25 @@
+[workspace]
+members = ["crates/mcguide-core", "crates/mcguide-engine", "crates/mcguide-cli", "crates/mcguide-wasm"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[workspace.dependencies]
+mcguide-core = { path = "crates/mcguide-core" }
+mcguide-engine = { path = "crates/mcguide-engine" }
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = "1.0"
+bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std"] }
+wasm-bindgen = "=0.2.130"
+serde-wasm-bindgen = "0.6"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

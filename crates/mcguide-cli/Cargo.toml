@@ -1,0 +1,18 @@
+[package]
+name = "mcguide-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "mcguide"
+path = "src/main.rs"
+
+[dependencies]
+mcguide-core.workspace = true
+mcguide-engine.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

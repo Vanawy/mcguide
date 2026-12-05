@@ -1,0 +1,134 @@
+use crate::BlockState;
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::OnceLock,
+};
+
+type PropertyValues = BTreeMap<String, Vec<String>>;
+#[derive(Deserialize)]
+struct BlockDefinition(PropertyValues, BTreeMap<String, String>);
+
+pub struct Registry {
+    blocks: BTreeMap<String, BlockDefinition>,
+    items: BTreeSet<String>,
+}
+
+#[derive(Clone, Serialize)]
+pub struct CatalogEntry {
+    pub id: String,
+    pub label: String,
+    pub kind: &'static str,
+}
+
+pub fn registry() -> &'static Registry {
+    static REGISTRY: OnceLock<Registry> = OnceLock::new();
+    REGISTRY.get_or_init(|| Registry {
+        blocks: serde_json::from_str::<BTreeMap<String, BlockDefinition>>(include_str!(
+            "../data/26.3/blocks.json"
+        ))
+        .expect("vendored block registry must be valid")
+        .into_iter()
+        .map(|(id, data)| (format!("minecraft:{id}"), data))
+        .collect(),
+        items: serde_json::from_str::<Vec<String>>(include_str!("../data/26.3/items.json"))
+            .expect("vendored item registry must be valid")
+            .into_iter()
+            .map(|id| format!("minecraft:{id}"))
+            .collect(),
+    })
+}
+
+impl Registry {
+    pub fn validate(&self, state: &BlockState) -> Result<(), String> {
+        let definition = self.blocks.get(&state.id).ok_or_else(|| {
+            format!(
+                "Unknown Java 26.3 block `{}`. Build commands require a block ID, not an item ID.",
+                state.id
+            )
+        })?;
+        for (key, value) in &state.properties {
+            let values = definition
+                .0
+                .get(key)
+                .ok_or_else(|| format!("Block `{}` has no `{key}` property.", state.id))?;
+            if !values.contains(value) {
+                return Err(format!(
+                    "Invalid `{key}={value}` for `{}`; allowed values: {}.",
+                    state.id,
+                    values.join(", ")
+                ));
+            }
+        }
+        if matches!(
+            state.id.as_str(),
+            "minecraft:air" | "minecraft:cave_air" | "minecraft:void_air"
+        ) {
+            return Err(
+                "Air is an empty position; use `- expected_block @ x,y,z` to remove a block."
+                    .into(),
+            );
+        }
+        Ok(())
+    }
+
+    pub fn normalize(&self, state: &BlockState) -> BlockState {
+        let mut properties = self
+            .blocks
+            .get(&state.id)
+            .map(|d| d.1.clone())
+            .unwrap_or_default();
+        properties.extend(state.properties.clone());
+        BlockState {
+            id: state.id.clone(),
+            properties,
+        }
+    }
+
+    pub fn reference_kind(&self, id: &str) -> Option<&'static str> {
+        if self.items.contains(id) {
+            Some("item")
+        } else if self.blocks.contains_key(id) {
+            Some("block")
+        } else {
+            None
+        }
+    }
+
+    pub fn properties(&self, id: &str) -> Option<&PropertyValues> {
+        self.blocks.get(id).map(|d| &d.0)
+    }
+
+    pub fn catalog(&self) -> Vec<CatalogEntry> {
+        let mut entries = self
+            .items
+            .iter()
+            .map(|id| CatalogEntry {
+                id: id.clone(),
+                label: label(id),
+                kind: "item",
+            })
+            .collect::<Vec<_>>();
+        entries.extend(self.blocks.keys().map(|id| CatalogEntry {
+            id: id.clone(),
+            label: label(id),
+            kind: "block",
+        }));
+        entries
+    }
+}
+
+pub(crate) fn label(id: &str) -> String {
+    id.strip_prefix("minecraft:")
+        .unwrap_or(id)
+        .split('_')
+        .map(|word| {
+            let mut chars = word.chars();
+            chars
+                .next()
+                .map(|c| c.to_uppercase().collect::<String>() + chars.as_str())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}

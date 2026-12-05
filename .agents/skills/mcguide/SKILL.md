@@ -1,0 +1,26 @@
+---
+name: mcguide
+description: Create, edit, or review .mcguide Minecraft build guides, including step diffs and icon-bearing instructions.
+---
+
+# MCGuide authoring
+
+Use this skill for `.mcguide` source documents. It describes the build-guide format, not a Minecraft command language or a general schematic format.
+
+Before authoring or reviewing a guide, read [references/format.md](references/format.md). It is the authoritative grammar and replay contract. For a starting document, use [assets/example.mcguide](assets/example.mcguide); preserve its format/game target unless the task calls for another supported target.
+
+## Work with the guide
+
+1. Determine the requested construction sequence and the state immediately before the edited steps. For an existing guide, inspect later steps that read/remove affected positions; their guards may also need updates.
+2. Express each meaningful construction action inside explicit `begin`/`end` markers. Add optional titles/instructions with references such as `[redstone]` where material identification helps. Choose step boundaries for the builder's understanding, not a fixed number of blocks.
+3. Run `python scripts/validate.py PATH_TO_GUIDE --json` from this skill directory. It uses the installed `mcguide` CLI, `MCGUIDE_BIN`, or this repository's Rust CLI; all share the viewer's compiler. Address every error; keep unknown text references visible as warnings rather than silently changing the intended material. If the validator is unavailable, state that runtime validation was not performed.
+
+The result is ready when the requested sequence replays, explicit removals match their preceding state, later dependent steps remain valid, and validation status is reported accurately.
+
+## Authoring invariants
+
+- Build commands use actual block IDs. `[redstone]` in prose resolves an item icon; adding wire uses `redstone_wire`.
+- A replacement is an explicit removal plus addition at the same coordinate. Removals are evaluated before additions within the step, regardless of textual order.
+- Additions receive registry defaults for unspecified properties. Specify orientation/connection states deliberately when placement requires them. Prefer ID-only removals such as `- oak_log @ 1,2,3`; the engine captures the actual removed state. Add removal property guards only when a specific state check is intended.
+- Description text begins after `description:` and ends at `end`; change lines and whole-line comments are excluded. Use the reference's escapes for prose beginning with reserved syntax.
+- The viewer preserves authored states. Represent a changed block state as a replacement; use instruction-only steps for waiting/checking rather than inventing timers or simulation commands.

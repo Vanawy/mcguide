@@ -1,0 +1,12 @@
+{
+  "blocks": {
+    "source": "https://raw.githubusercontent.com/misode/mcmeta/26.3-summary/blocks/data.json",
+    "source_sha256": "4d4f4e55cddefd0d28aa28d5b92c19b29a8fe5cc6418196e73d819f4406e9ba9",
+    "vendored_sha256": "7095ffef447fd37fd4442a3d3d4293008d7b079093486a036ad53dcbc28ffa2d"
+  },
+  "items": {
+    "source": "https://raw.githubusercontent.com/misode/mcmeta/26.3-summary/registries/data.json",
+    "source_sha256": "2e092bc461886f1af5a24727af4ba6a6839768a7cf2e1410b8cae495987f7dc0",
+    "vendored_sha256": "0e723e5f2ec470902d3383ab10b22980527f49483c4cc15488349fcefb450bfd"
+  }
+}

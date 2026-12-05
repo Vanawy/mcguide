@@ -1,0 +1,37 @@
+mcguide 1
+minecraft: 26.3
+title: A tiny [redstone] guide
+
+# Step numbers are derived from source order.
+begin
+title: Lay the [stone] foundation
+description:
+Place three blocks of [stone] in a row.
+
++ stone @ 0,0,0; 1,0,0; 2,0,0
+end
+
+begin
+title: Add a temporary [oak_log]
+description:
+Place a horizontal [oak_log] above the center block.
+Its axis should point east–west.
+
++ oak_log[axis=x] @ 1,1,0
+end
+
+begin
+title: Replace the support with [redstone]
+description:
+Remove the temporary [oak_log] and place [redstone] on the [stone].
+# Removal needs the block ID and position; its current orientation is preserved for ghosts/undo.
+- oak_log @ 1,1,0
++ redstone_wire @ 1,1,0
+end
+
+begin
+title: Inspect the result
+description:
+Look from above to check that the [redstone] sits on the center [stone] block.
+This instruction-only step keeps the build unchanged.
+end
