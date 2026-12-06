@@ -11,11 +11,7 @@ import type {
   TextToken,
   BlockState,
 } from "./types";
-import {
-  isPlaceholder,
-  placeholderLabel,
-  resolvedSnapshot,
-} from "./substitutions";
+import { isPlaceholder, placeholderLabel } from "./substitutions";
 import { copyText } from "./sharing";
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -110,9 +106,7 @@ export function createReaderUI(ctx: Context) {
   function spatial() {
     const state = ctx.state();
     ctx.viewport.origin(originOn, state.ranges);
-    const blocks = state.snapshot
-      ? resolvedSnapshot(state.snapshot, state.choices).blocks
-      : [];
+    const blocks = state.snapshot?.blocks ?? [];
     el("empty-assets").hidden = Boolean(
       ctx.assets.current ||
       originOn ||

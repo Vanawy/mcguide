@@ -17,6 +17,8 @@ Views: `tip` checks the nonblocking first-visit notice; `about` checks icon/full
 disclosure, dismissal/focus recovery, and About links; `combined` checks material
 rows, all merged prose, step ranges/navigation, and toggling back to individual
 steps; `import` additionally checks the unsaved-guide review and action contexts.
+The individual-step toggle checks restore both leading and trailing instruction
+positions instead of accepting the group's construction step as the selection.
 `wire-visual` opts into downloading official game assets and captures the actual
 wire geometry/thumbnails. Each normal capture starts with an isolated browser
 profile; cached browser state is not a fixture dependency. The game archive is

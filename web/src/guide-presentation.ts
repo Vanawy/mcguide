@@ -1,4 +1,4 @@
-import type { MaterialChange, Step } from "./types";
+import type { Step } from "./types";
 
 export interface StepGroup {
   start: number;
@@ -47,32 +47,4 @@ export function stepLabel(group: StepGroup): string {
   return group.start === group.end
     ? `Step ${group.start + 1}`
     : `Steps ${group.start + 1}–${group.end + 1}`;
-}
-
-export interface MaterialGroup {
-  operation: MaterialChange["operation"];
-  id: string;
-  count: number;
-  variants: MaterialChange[];
-}
-
-/** Material counts ignore blockstate variants; expanded details keep all of them. */
-export function materialGroups(changes: MaterialChange[]): MaterialGroup[] {
-  const groups = new Map<string, MaterialGroup>();
-  for (const change of changes) {
-    const key = `${change.operation}:${change.state.id}`;
-    let group = groups.get(key);
-    if (!group) {
-      group = {
-        operation: change.operation,
-        id: change.state.id,
-        count: 0,
-        variants: [],
-      };
-      groups.set(key, group);
-    }
-    group.count += change.positions.length;
-    group.variants.push(change);
-  }
-  return [...groups.values()];
 }

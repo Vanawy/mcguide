@@ -1,8 +1,8 @@
 import init, {
   load_with_budget,
   migrate_and_load,
-  select_step,
-  preview_step,
+  select_reader_step,
+  preview_reader_step,
   resource_counts,
 } from "./generated/mcguide_wasm";
 const ready = init();
@@ -19,8 +19,10 @@ self.onmessage = async ({ data }) => {
             changed: false,
             notices: [],
           };
-    } else if (data.kind === "select") result = select_step(data.index);
-    else if (data.kind === "preview") result = preview_step(data.index);
+    } else if (data.kind === "select")
+      result = select_reader_step(data.index, data.choices);
+    else if (data.kind === "preview")
+      result = preview_reader_step(data.index, data.choices);
     else if (data.kind === "resources")
       result = resource_counts(data.choices, data.temporary);
     else throw new Error("Unknown core worker request.");

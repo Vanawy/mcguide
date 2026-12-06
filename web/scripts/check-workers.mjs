@@ -76,6 +76,24 @@ try {
   assert.equal((await first.result).compilation.guide.steps[0].added.length, 3);
   first.activate();
   assert.equal((await core.select(0)).blocks.length, 3);
+  const hiddenChoices = { "placeholder:deck": { kind: "none" } };
+  const hidden = await core.select(0, hiddenChoices);
+  assert.equal(
+    hidden.blocks.length,
+    0,
+    "Worker resolves None before returning geometry",
+  );
+  assert.equal(
+    hidden.choices,
+    hiddenChoices,
+    "Bridge retains requested-choice identity for freshness checks",
+  );
+  assert.equal(hidden.changes[0].id, "placeholder:deck");
+  assert.equal(
+    hidden.changes[0].count,
+    3,
+    "Hidden cells retain authored material-operation counts",
+  );
   assert.equal(
     (await core.resources({ "placeholder:deck": { kind: "none" } }, true)).rows
       .length,
@@ -114,8 +132,71 @@ try {
   canceled.cancel();
   await assert.rejects(canceled.result, { name: "AbortError" });
   assert.equal((await core.select(0)).blocks.length, 1);
+
+  const wires = core.prepare(
+    "mcguide 2\nminecraft: 26.3\nbegin\n+ redstone_wire[power=1] @ 0,0,0\n+ redstone_wire[power=4] @ 0,0,-1\n+ placeholder:neighbor @ 1,0,0\nend\nbegin\n- redstone_wire @ 0,0,0;0,0,-1\n- placeholder:neighbor @ 1,0,0\nend",
+  );
+  await wires.result;
+  wires.activate();
+  const choices = {
+    "placeholder:neighbor": {
+      kind: "block",
+      state: { id: "minecraft:redstone_wire", properties: {} },
+    },
+  };
+  const connected = await core.select(0, choices);
+  const origin = connected.blocks.find((block) => block.pos.join() === "0,0,0");
+  assert.equal(origin.state.properties.east, "side");
+  assert.equal(origin.state.properties.north, "side");
+  assert.equal(origin.state.properties.south, "none");
+  assert.equal(
+    connected.changes.find((row) => row.id === "minecraft:redstone_wire").count,
+    2,
+  );
+  const ghost = await core.preview(1, choices);
+  assert.equal(ghost.blocks.length, 0);
+  assert.equal(
+    ghost.removed.find((block) => block.pos.join() === "0,0,0").state.properties
+      .east,
+    "side",
+  );
+  assert.deepEqual((await core.select(0, choices)).blocks, connected.blocks);
+  await assert.rejects(
+    core.preview(1, {
+      "placeholder:neighbor": {
+        kind: "block",
+        state: { id: "minecraft:not_a_block", properties: {} },
+      },
+    }),
+  );
+  assert.deepEqual((await core.select(0, choices)).blocks, connected.blocks);
+
+  // The actual worker processes a target-sized automatic scene while the caller
+  // event loop keeps running; this is a threading check, not a timing guarantee.
+  const large = core.prepare(
+    "mcguide 2\nminecraft: 26.3\nbegin\n+ redstone_wire @ 0,0,0..99999,0,0\nend",
+  );
+  await large.result;
+  large.activate();
+  let heartbeats = 0;
+  const heartbeat = setInterval(() => heartbeats++, 1);
+  const started = performance.now();
+  let projected;
+  try {
+    projected = await core.select(0);
+  } finally {
+    clearInterval(heartbeat);
+  }
+  assert.equal(projected.blocks.length, 100000);
+  assert.ok(
+    heartbeats > 1,
+    "Scene projection must leave the caller event loop responsive",
+  );
   console.log(
-    "Worker contract passed: isolated candidates, explicit activation, migration, resources, cancellation, active-world retention.",
+    `100k-wire worker projection: ${Math.round(performance.now() - started)} ms wall time; ${heartbeats} caller heartbeats.`,
+  );
+  console.log(
+    "Worker contract passed: isolated candidates, migration, resources, cancellation, Rust material grouping, reader choices/connections/ghosts, and target-sized background projection.",
   );
 } finally {
   core.clear();

@@ -1,39 +1,7 @@
-use crate::{BlockState, CompiledGuide, is_placeholder, registry};
-use serde::{Deserialize, Serialize};
+use crate::reader::resolved_state;
+use crate::{CompiledGuide, ReaderChoices, is_placeholder, normalize_choices};
+use serde::Serialize;
 use std::collections::BTreeMap;
-
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "lowercase")]
-pub enum ReaderChoice {
-    #[default]
-    Unassigned,
-    None,
-    Block {
-        state: BlockState,
-    },
-}
-pub type ReaderChoices = BTreeMap<String, ReaderChoice>;
-
-pub fn normalize_choices(choices: &ReaderChoices) -> Result<ReaderChoices, String> {
-    choices
-        .iter()
-        .map(|(id, choice)| {
-            if !is_placeholder(id) || !crate::parser::valid_identifier(id) {
-                return Err(format!("Not a placeholder ID: {id}"));
-            }
-            let choice = match choice {
-                ReaderChoice::Block { state } => {
-                    registry().validate(state)?;
-                    ReaderChoice::Block {
-                        state: registry().normalize(state),
-                    }
-                }
-                other => other.clone(),
-            };
-            Ok((id.clone(), choice))
-        })
-        .collect()
-}
 
 #[derive(Debug, Serialize)]
 pub struct ResourceCount {
@@ -61,15 +29,10 @@ pub fn resource_summary(
     for step in &guide.steps {
         for (remove, blocks) in [(true, &step.removed), (false, &step.added)] {
             for block in blocks {
-                let id = if is_placeholder(&block.state.id) {
-                    match choices.get(&block.state.id) {
-                        Some(ReaderChoice::None) => continue,
-                        Some(ReaderChoice::Block { state }) => &state.id,
-                        _ => &block.state.id,
-                    }
-                } else {
-                    &block.state.id
+                let Some(state) = resolved_state(&block.state, &choices) else {
+                    continue;
                 };
+                let id = &state.id;
                 let count = live.entry(id.clone()).or_default();
                 *count = if remove {
                     count.checked_sub(1)

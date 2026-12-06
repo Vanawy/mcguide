@@ -71,11 +71,7 @@ pub fn infer_wire<'a>(
     state: &BlockState,
     lookup: impl Fn(Position) -> Option<&'a BlockState>,
 ) -> BlockState {
-    if state.id != "minecraft:redstone_wire"
-        || DIRECTIONS
-            .iter()
-            .all(|(name, _)| state.properties.contains_key(*name))
-    {
+    if !has_automatic_connections(state) {
         return state.clone();
     }
     let at = |pos: Option<Position>| pos.and_then(&lookup);
@@ -127,6 +123,13 @@ pub fn infer_wire<'a>(
     result
 }
 
+pub fn has_automatic_connections(state: &BlockState) -> bool {
+    state.id == "minecraft:redstone_wire"
+        && DIRECTIONS
+            .iter()
+            .any(|(name, _)| !state.properties.contains_key(*name))
+}
+
 #[derive(Deserialize, Serialize)]
 pub struct RenderStates {
     pub blocks: Vec<PlacedBlock>,
@@ -135,6 +138,14 @@ pub struct RenderStates {
 }
 
 pub fn resolve_connections(input: RenderStates) -> RenderStates {
+    if !input
+        .blocks
+        .iter()
+        .chain(&input.removed)
+        .any(|block| has_automatic_connections(&block.state))
+    {
+        return input;
+    }
     let current: BTreeMap<_, _> = input
         .blocks
         .iter()

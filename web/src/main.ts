@@ -9,12 +9,10 @@ import {
   stepGroups,
   groupAt,
   stepLabel,
-  materialGroups,
   type StepGroup,
 } from "./guide-presentation";
-import { initializeCore, type CoreJob } from "./core";
+import { initializeCore, type CoreJob, type ReaderSnapshot } from "./core";
 import { filenameSuggestion } from "./filenames";
-import { resolvedSnapshot } from "./substitutions";
 import { createReaderUI, type ReaderUI } from "./reader-ui";
 import { createGuideTransfers, type ImportIdentity } from "./guide-transfers";
 import { formatMajor } from "./sharing";
@@ -31,7 +29,6 @@ import {
 } from "./storage";
 import type {
   Guide,
-  Snapshot,
   SliceRanges,
   Diagnostic,
   ReaderChoices,
@@ -98,21 +95,10 @@ async function start() {
   let guide: Guide | null = null;
   let selected = saved?.step ?? 0;
   let navigationTarget = selected;
-  let snapshot: Snapshot | null = null;
+  let snapshot: ReaderSnapshot | null = null;
   let choices: ReaderChoices = saved?.choices ?? {};
   let combineSteps = preferences?.combineSteps ?? true;
   let presentedSteps: StepGroup[] = [];
-  const projections = new WeakMap<
-    Snapshot,
-    { choices: ReaderChoices; rendered: Snapshot }
-  >();
-  function renderSnapshot(input: Snapshot): Snapshot {
-    const previous = projections.get(input);
-    if (previous?.choices === choices) return previous.rendered;
-    const rendered = core.connections(resolvedSnapshot(input, choices));
-    projections.set(input, { choices, rendered });
-    return rendered;
-  }
   let approvedBudget = 100000,
     sourceRevision = 0,
     validationRevision = 0,
@@ -181,7 +167,7 @@ async function start() {
     void remember("draft", {
       source,
       lastValid,
-      step: selected,
+      step: navigationTarget,
       filename,
       savedSource,
       choices,
@@ -381,7 +367,7 @@ async function start() {
           url =
             (await thumbnailRenderer(
               assets.current,
-              renderSnapshot(await core.preview(job.index)),
+              await core.preview(job.index, choices),
               canceled,
             )) ?? undefined;
           if (url && !canceled()) {
@@ -445,7 +431,7 @@ async function start() {
     }
     const changes = element("change-list");
     changes.replaceChildren();
-    for (const group of materialGroups(snapshot.changes)) {
+    for (const group of snapshot.changes) {
       const details = document.createElement("details");
       details.className = "change-group";
       const summary = document.createElement("summary");
@@ -493,12 +479,7 @@ async function start() {
               const properties = Object.entries(variant.state.properties)
                 .map(([key, value]) => `${key}=${value}`)
                 .join(", ");
-              const automatic =
-                variant.state.id === "minecraft:redstone_wire" &&
-                ["north", "east", "south", "west"].some(
-                  (key) => !(key in variant.state.properties),
-                );
-              return `${properties || "Default state"}${automatic ? " · automatic connections" : ""}\n${variant.positions.map((position) => position.join(", ")).join("\n")}`;
+              return `${properties || "Default state"}${variant.automatic_connections ? " · automatic connections" : ""}\n${variant.positions.map((position) => position.join(", ")).join("\n")}`;
             })
             .join("\n\n");
       };
@@ -518,7 +499,7 @@ async function start() {
     if (snapshot)
       void viewport.show(
         assets.current,
-        renderSnapshot(snapshot),
+        snapshot,
         ranges,
         element<HTMLInputElement>("highlight").checked,
         frame,
@@ -528,26 +509,31 @@ async function start() {
     index: number,
     reveal = false,
     frame = false,
-    ready?: Snapshot,
-  ) {
+    ready?: ReaderSnapshot,
+  ): Promise<void> {
     if (!guide) return;
     const epoch = ++selectionEpoch,
       currentGuide = guide;
-    const group = groupAt(
-      presentedSteps,
-      Math.max(0, Math.min(index, guide.steps.length - 1)),
-    );
+    const underlying = Math.max(0, Math.min(index, guide.steps.length - 1));
+    const group = groupAt(presentedSteps, underlying);
     if (!group) return;
     const target = group.change;
-    navigationTarget = target;
-    let next: Snapshot;
+    navigationTarget = underlying;
+    const requestedChoices = choices;
+    let next: ReaderSnapshot;
     try {
-      next = ready?.step === target ? ready : await core.select(target);
+      next =
+        ready?.step === target && ready.choices === requestedChoices
+          ? ready
+          : await core.select(target, requestedChoices);
     } catch (error) {
       reportError(error);
       return;
     }
     if (epoch !== selectionEpoch || currentGuide !== guide) return;
+    // A mapping may change while this worker job is running. Preserve the latest
+    // navigation intent, but never display geometry resolved with older choices.
+    if (requestedChoices !== choices) return select(underlying, reveal, frame);
     if (selected !== target) reader?.clearReference();
     selected = target;
     snapshot = next;
@@ -603,8 +589,8 @@ async function start() {
         return;
       }
       if (result.guide && prepared.source !== null) {
-        const index = Math.min(selected, result.guide.steps.length - 1),
-          ready = await job.select(index);
+        const index = Math.min(navigationTarget, result.guide.steps.length - 1),
+          ready = await job.select(index, choices);
         if (ticket !== validationRevision || input !== source) {
           job.cancel();
           return;
@@ -1015,7 +1001,8 @@ async function start() {
       editor.refreshReferences();
       renderSteps();
       renderLog();
-      refreshView();
+      reader?.refresh();
+      void select(navigationTarget);
       persistDraft();
     },
     persistPreferences,
@@ -1043,9 +1030,10 @@ async function start() {
       nextGuide = result.compilation.guide;
     const target =
       identity.kind === "current"
-        ? Math.min(selected, nextGuide.steps.length - 1)
+        ? Math.min(navigationTarget, nextGuide.steps.length - 1)
         : 0;
-    const ready = await job.select(target);
+    const nextChoices = identity.kind === "current" ? choices : {};
+    const ready = await job.select(target, nextChoices);
     if (revision !== sourceRevision)
       throw new Error("Source changed while opening; review and retry.");
     job.activate();
@@ -1059,7 +1047,7 @@ async function start() {
       savedSource = identity.kind === "local" ? (identity.baseline ?? "") : "";
       handle = identity.handle;
       filename = identity.filename ?? filenameSuggestion(source).filename;
-      choices = {};
+      choices = nextChoices;
       ranges = [null, null, null];
     }
     reader?.clearReference();
@@ -1094,6 +1082,8 @@ async function start() {
     snapshot = null;
     lastValid = "";
     selected = 0;
+    navigationTarget = 0;
+    selectionEpoch++;
     approvedBudget = budget;
     validationPending = false;
     reader?.clearReference();
@@ -1142,10 +1132,10 @@ async function start() {
       recovered = await recovery.result;
     if (recovered.compilation.guide) {
       const target = Math.min(
-          selected,
+          navigationTarget,
           recovered.compilation.guide.steps.length - 1,
         ),
-        ready = await recovery.select(target);
+        ready = await recovery.select(target, choices);
       recovery.activate();
       guide = recovered.compilation.guide;
       updateLimits();

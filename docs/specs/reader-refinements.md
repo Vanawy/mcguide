@@ -18,6 +18,14 @@ variants. Show one aggregate count; retain every variant's properties and
 coordinates in expanded details. Distinct placeholder IDs keep their authored
 roles even when a reader selects the same replacement material.
 
+Rust owns material aggregation and reader projection. Browser workers request a
+step with current reader choices; Rust resolves substitutions, then static
+connections, and returns render blocks/overlays plus authored material groups.
+Each group carries its operation, logical ID, count, and state/coordinate variants
+with automatic-connection metadata. TypeScript renders these results; it does not
+regroup materials or interpret wire defaults. Resource totals and scene projection
+share the Rust reader-choice resolver. Native logical snapshots remain available.
+
 ## Steps without changes
 
 Combine instruction-only steps by default, with a checked View preference that
@@ -30,6 +38,10 @@ step's title/preview, retain all titles and instruction paragraphs in order, and
 highlight only that group's construction diff. Navigation visits groups; source,
 inferred editor badges, logical replay, and guide text remain unchanged. Preserve
 the underlying position when toggling, including direct saved-step restoration.
+Persist that source position separately from the group's displayed construction
+step. Reject late selection/projection results after newer navigation, guide, or
+reader-choice changes. Display-group calculation remains reader presentation;
+logical replay and all material/state rules stay in Rust.
 
 ## Selection, disclosure, and import review
 

@@ -10,10 +10,11 @@ calculations while still participating in build replay, previews, instructions,
 and conflict validation. This can describe construction already present before
 the builder starts.
 
-Do not implement or choose source syntax in the current pass. Before implementing,
-specify how exclusion affects peak versus final totals, removals/replacements,
-and later steps that reuse or change excluded blocks, including placeholder
-choices. The current temporary-material toggle remains a separate feature.
+The user has now requested grilling followed by implementation. Accepted decisions
+and remaining questions are recorded in [the exclusion contract](exclude-materials.md).
+The original resource-counting contract below remains the baseline until the
+exclusion rules are confirmed. The current temporary-material toggle remains a
+separate control.
 
 ## Requested outcome and inherited scope
 

@@ -22,13 +22,20 @@ The product specification is [SPEC.md](SPEC.md). The [implementation roadmap](IM
 
 | Module | Responsibility |
 | --- | --- |
-| `mcguide-core` | Format, registry, diagnostics, references, transactional guide compilation |
-| `mcguide-engine` | Standalone Bevy ECS, reversible step selection, render snapshots |
+| `mcguide-core` | Format, registry, diagnostics, references, compilation, shared reader-choice resolution, static connection rules, resource counts |
+| `mcguide-engine` | Standalone Bevy ECS, reversible step selection, logical/material summaries, reader render snapshots |
 | `mcguide-cli` | Local validation and inspectable JSON output using the same domain logic |
 | `mcguide-wasm` | Function-based Rust/browser boundary |
 | `web` | Text editor, local files/assets, DOM UI, and Three.js rendering |
 
 Application state uses ECS components/resources and systems, not a hierarchy of block or guide objects. The browser bridge owns library objects; it does not duplicate format validation or replay.
+
+Browser selection and thumbnail requests pass step indices and reader choices to
+the Rust worker. Rust returns resolved geometry plus authored material groups
+with full state/coordinate variants. TypeScript owns display grouping, controls,
+labels/icons, and browser persistence. Source-step recovery remains independent
+of the construction step displayed by a combined group. Native/CLI snapshots
+retain logical blocks; reader projection never changes ECS occupancy or source.
 
 ## Format and AI authoring
 

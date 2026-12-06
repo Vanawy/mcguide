@@ -70,8 +70,14 @@ export interface PreparedGuide {
 }
 export interface MaterialChange {
   operation: "add" | "remove";
+  id: string;
+  count: number;
+  variants: MaterialVariant[];
+}
+export interface MaterialVariant {
   state: BlockState;
   positions: Position[];
+  automatic_connections: boolean;
 }
 export interface Snapshot {
   step: number;

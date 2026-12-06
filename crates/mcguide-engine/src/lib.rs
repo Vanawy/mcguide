@@ -25,8 +25,16 @@ struct RequestedStep(usize);
 #[derive(Serialize)]
 pub struct MaterialChange {
     pub operation: &'static str,
+    pub id: String,
+    pub count: usize,
+    pub variants: Vec<MaterialVariant>,
+}
+
+#[derive(Serialize)]
+pub struct MaterialVariant {
     pub state: BlockState,
     pub positions: Vec<Position>,
+    pub automatic_connections: bool,
 }
 
 #[derive(Serialize)]
@@ -123,19 +131,17 @@ pub fn snapshot(world: &mut World) -> Option<Snapshot> {
         bounds
     });
     let selected = &world.resource::<Guide>().0.steps[step];
-    let mut groups = BTreeMap::<(String, String), MaterialChange>::new();
+    let mut groups = BTreeMap::<(&str, String), BTreeMap<String, MaterialVariant>>::new();
     for (operation, items) in [("add", &selected.added), ("remove", &selected.removed)] {
         for block in items {
-            let key = (
-                operation.to_owned(),
-                mcguide_core::state_label(&block.state),
-            );
             groups
-                .entry(key)
-                .or_insert_with(|| MaterialChange {
-                    operation,
+                .entry((operation, block.state.id.clone()))
+                .or_default()
+                .entry(mcguide_core::state_label(&block.state))
+                .or_insert_with(|| MaterialVariant {
                     state: block.state.clone(),
                     positions: Vec::new(),
+                    automatic_connections: mcguide_core::has_automatic_connections(&block.state),
                 })
                 .positions
                 .push(block.pos);
@@ -147,6 +153,40 @@ pub fn snapshot(world: &mut World) -> Option<Snapshot> {
         bounds,
         added: selected.added.clone(),
         removed: selected.removed.clone(),
-        changes: groups.into_values().collect(),
+        changes: groups
+            .into_iter()
+            .map(|((operation, id), variants)| {
+                let variants: Vec<_> = variants.into_values().collect();
+                MaterialChange {
+                    operation,
+                    id,
+                    count: variants.iter().map(|variant| variant.positions.len()).sum(),
+                    variants,
+                }
+            })
+            .collect(),
     })
+}
+
+/// Reader projection leaves the ECS and authored summaries untouched. Callers
+/// choose worker execution; native/CLI snapshots retain logical block states.
+pub fn reader_snapshot(
+    world: &mut World,
+    choices: &mcguide_core::ReaderChoices,
+) -> Result<Option<Snapshot>, String> {
+    let Some(mut snapshot) = snapshot(world) else {
+        return Ok(None);
+    };
+    let projected = mcguide_core::project_reader_states(
+        mcguide_core::RenderStates {
+            blocks: snapshot.blocks,
+            added: snapshot.added,
+            removed: snapshot.removed,
+        },
+        choices,
+    )?;
+    snapshot.blocks = projected.blocks;
+    snapshot.added = projected.added;
+    snapshot.removed = projected.removed;
+    Ok(Some(snapshot))
 }

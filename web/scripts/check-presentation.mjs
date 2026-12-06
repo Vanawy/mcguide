@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
 import vm from "node:vm";
 import ts from "typescript";
+import { stepGroups, groupAt, stepLabel } from "../src/guide-presentation.ts";
 import {
-  stepGroups,
-  groupAt,
-  stepLabel,
-  materialGroups,
-} from "../src/guide-presentation.ts";
+  initSync,
+  load_source,
+  select_step,
+} from "../src/generated/mcguide_wasm.js";
+initSync({
+  module: await readFile(
+    new URL("../src/generated/mcguide_wasm_bg.wasm", import.meta.url),
+  ),
+});
 const change = {
   pos: [0, 0, 0],
   state: { id: "minecraft:stone", properties: {} },
@@ -39,49 +43,15 @@ const source = steps([false, true, false]);
 const unchanged = structuredClone(source);
 stepGroups(source, true);
 assert.deepEqual(source, unchanged);
-const changes = [
-  {
-    operation: "add",
-    state: {
-      id: "minecraft:redstone_wire",
-      properties: { power: "12", east: "side" },
-    },
-    positions: [
-      [0, 0, 0],
-      [1, 0, 0],
-    ],
-  },
-  {
-    operation: "add",
-    state: {
-      id: "minecraft:redstone_wire",
-      properties: { power: "13", east: "none" },
-    },
-    positions: [[2, 0, 0]],
-  },
-  {
-    operation: "remove",
-    state: { id: "minecraft:redstone_wire", properties: { power: "12" } },
-    positions: [[3, 0, 0]],
-  },
-  {
-    operation: "add",
-    state: { id: "minecraft:oak_stairs", properties: { facing: "north" } },
-    positions: [[4, 0, 0]],
-  },
-  {
-    operation: "add",
-    state: { id: "minecraft:oak_stairs", properties: { facing: "south" } },
-    positions: [[5, 0, 0]],
-  },
-];
-const materials = materialGroups(changes);
-assert.equal(materials.length, 3);
-assert.equal(materials[0].count, 3);
-assert.equal(materials[0].variants[1], changes[1]);
-assert.equal(materials[1].operation, "remove");
-assert.equal(materials[2].count, 2);
-assert.equal(materials[2].variants[1].state.properties.facing, "south");
+// Feed the DOM renderer a production Rust summary, rather than a JS aggregation.
+assert.ok(
+  load_source(
+    "mcguide 2\nminecraft: 26.3\nbegin\n+ redstone_wire[power=12] @ 0,0,0;1,0,0\n+ redstone_wire[power=13] @ 2,0,0\nend",
+  ).guide,
+);
+const materialSnapshot = select_step(0);
+assert.equal(materialSnapshot.changes.length, 1);
+assert.equal(materialSnapshot.changes[0].count, 3);
 // Every original step must appear once and original ordering must be preserved.
 for (let mask = 0; mask < 256; mask++) {
   const input = steps(Array.from({ length: 8 }, (_, i) => !!(mask & (1 << i))));
@@ -106,13 +76,11 @@ for (let mask = 0; mask < 256; mask++) {
   }
 }
 console.log(
-  "Presentation checks passed: original ranges, leading/trailing/all-instruction groups, toggle restoration, one construction snapshot per group, and material grouping with variant details.",
+  "Presentation checks passed: original ranges, leading/trailing/all-instruction groups, one construction snapshot per group, and Rust material grouping with variant details.",
 );
 
 // Render the actual application log function, not a second row implementation.
-const code = process.argv.includes("--baseline")
-  ? execFileSync("git", ["show", "HEAD:web/src/main.ts"], { encoding: "utf8" })
-  : await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
+const code = await readFile(new URL("../src/main.ts", import.meta.url), "utf8");
 const from = code.indexOf("  function renderLog() {"),
   through = code.indexOf("  function refreshView", from);
 assert.ok(
@@ -163,11 +131,10 @@ const guide = {
 };
 const context = vm.createContext({
   guide,
-  snapshot: { changes: changes.slice(0, 2) },
+  snapshot: materialSnapshot,
   selected: 1,
   presentedSteps: stepGroups(guide.steps, true),
   groupAt,
-  materialGroups,
   core: {
     catalog: [
       { id: "minecraft:redstone_wire", label: "Redstone Wire", kind: "block" },
@@ -218,4 +185,141 @@ assert.ok(
 );
 console.log(
   "Application log integration passed: one counted material row, all variant details, and all combined instructions retained.",
+);
+
+// Exercise the actual selection and toggle handlers. Pure group descriptors alone
+// cannot catch replacing a restored note position with its construction step.
+function section(start, end) {
+  const first = code.indexOf(start),
+    last = code.indexOf(end, first);
+  assert.ok(first >= 0 && last > first, "Selection integration seam moved");
+  return code.slice(first, last);
+}
+function selectionSession(combineSteps = false, restored = 0) {
+  let savedDraft;
+  const nodes = new Map();
+  const context = vm.createContext({
+    guide: { steps: steps([false, true, false]) },
+    selected: restored,
+    navigationTarget: restored,
+    selectionEpoch: 0,
+    snapshot: null,
+    choices: {},
+    combineSteps,
+    presentedSteps: stepGroups(steps([false, true, false]), combineSteps),
+    source: "source",
+    lastValid: "source",
+    savedSource: "source",
+    filename: "guide.mcguide",
+    validationPending: false,
+    core: { select: async (step, choices) => ({ step, choices }) },
+    groupAt,
+    stepLabel,
+    stepGroups,
+    element(id) {
+      if (!nodes.has(id)) nodes.set(id, { style: {}, setAttribute() {} });
+      return nodes.get(id);
+    },
+    document: { querySelectorAll: () => [] },
+    reader: { clearReference() {} },
+    editor: { reveal() {} },
+    renderLog() {},
+    refreshView() {},
+    persistPreferences() {},
+    reportError(error) {
+      throw error;
+    },
+    remember: async (_, draft) => {
+      savedDraft = draft;
+    },
+  });
+  vm.runInContext(
+    ts.transpileModule(
+      `
+    function renderSteps() { presentedSteps = stepGroups(guide.steps, combineSteps); }
+    ${section("  function persistDraft() {", "  function persistPreferences() {")}
+    ${section("  async function select(", "  function navigateStep(")}
+    ${section('  element("combine-steps").onclick =', "  function toggleInstructions() {")}
+    globalThis.session = {
+      select,
+      toggle: () => element("combine-steps").onclick(),
+      state: () => ({ selected, navigationTarget, snapshot }),
+      choices: value => { choices = value; },
+    };
+  `,
+      { compilerOptions: { target: ts.ScriptTarget.ES2022 } },
+    ).outputText,
+    context,
+  );
+  return { ...context.session, context, saved: () => savedDraft };
+}
+const settle = () => new Promise(setImmediate);
+const selection = selectionSession();
+await selection.select(0);
+selection.toggle();
+await settle();
+assert.equal(selection.state().selected, 1);
+assert.equal(selection.state().navigationTarget, 0);
+assert.equal(
+  selection.saved().step,
+  0,
+  "Recovery stores the underlying source step",
+);
+selection.toggle();
+await settle();
+assert.equal(
+  selection.state().selected,
+  0,
+  "Off/on/off restores leading instructions",
+);
+await selection.select(2);
+selection.toggle();
+await settle();
+assert.equal(selection.state().selected, 1);
+assert.equal(
+  selection.saved().step,
+  2,
+  "Trailing instruction position is retained",
+);
+selection.toggle();
+await settle();
+assert.equal(selection.state().selected, 2);
+const restored = selectionSession(true, 0);
+await restored.select(0);
+assert.equal(restored.saved().step, 0);
+restored.toggle();
+await settle();
+assert.equal(
+  restored.state().selected,
+  0,
+  "Combined recovery preserves a saved instruction position",
+);
+
+// A late worker result must not restore a superseded step or reader mapping.
+const racing = selectionSession(),
+  requests = [];
+racing.context.core.select = (step, choices) =>
+  new Promise((resolve) => requests.push({ step, choices, resolve }));
+const first = racing.select(0),
+  second = racing.select(1);
+requests[1].resolve({ step: 1, choices: requests[1].choices });
+await second;
+requests[0].resolve({ step: 0, choices: requests[0].choices });
+await first;
+assert.equal(racing.state().selected, 1);
+const pending = racing.select(2),
+  newChoices = { "placeholder:roof": { kind: "none" } };
+racing.choices(newChoices);
+requests[2].resolve({ step: 2, choices: requests[2].choices });
+await settle();
+assert.equal(
+  requests[3].choices,
+  newChoices,
+  "Pending selection retries against current choices",
+);
+requests[3].resolve({ step: 2, choices: newChoices });
+await pending;
+assert.equal(racing.state().snapshot.choices, newChoices);
+console.log(
+  "Selection integration passed: toggle/recovery positions, trailing notes, stale navigation, and changed-choice races.",
 );

@@ -160,3 +160,35 @@ and v2 transport checks passed. The Impeccable layout detector returned no
 findings. The authoring skill and installed copy were updated for concise wire
 syntax; skill validation passed. Mobile visual redesign and circuit/tick power
 simulation remain outside the approved scope.
+
+## Review fixes and Rust responsibility seams — 2026-12-06
+
+Checkpoint `e15056d` records the reader refinements before these review fixes.
+
+- Rust snapshots now aggregate instruction materials by operation and authored
+  logical ID, with counts, full-state variants/coordinates, and automatic-wire
+  metadata. The browser renders these rows without a second grouping pass.
+- The pure Rust reader module shares choice interpretation between scene
+  projection and whole-guide resources. Browser worker requests pass a step and
+  choices; substitution and connection inference finish before geometry crosses
+  back to the UI. Native/CLI snapshots retain logical blocks. No new ECS world or
+  object hierarchy is introduced.
+- The actual application selection/toggle handlers are exercised for leading
+  and trailing instruction positions, direct combined recovery, draft position
+  persistence, out-of-order selections, and changed-choice races. Late geometry
+  is discarded or requested again with the current choices.
+- The production worker contract resolves placeholder None/concrete states,
+  grouped materials, pre-step ghosts, and invalid-choice rejection. A 100,000-wire
+  projection took approximately 1.5 seconds end to end in Node worker testing,
+  while the caller continued processing over 1,000 interval callbacks. This is
+  evidence of background execution, not a browser frame-time or render guarantee.
+- The real-browser combined fixture additionally selects leading/trailing notes
+  and toggles combining both ways before asserting the original selected cards.
+  Its settled 1440×1000 capture reports PASS. Existing material-row/prose checks
+  remain part of that fixture. The wire-visual capture also reports PASS after
+  downloading official assets and rendering connected wire geometry/thumbnails
+  through the new worker projection path.
+
+The 22-test Rust workspace, Clippy with warnings denied, Rust formatting,
+production build/TypeScript, WASM/worker/presentation/pane/orientation/asset/v2
+checks passed. The build retains its existing large-JavaScript-chunk advisory.

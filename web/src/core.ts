@@ -3,7 +3,6 @@ import init, {
   block_properties,
   parse_text,
   normalize_block,
-  resolve_connections,
 } from "./generated/mcguide_wasm";
 import type {
   BlockState,
@@ -14,6 +13,21 @@ import type {
   Snapshot,
   TextToken,
 } from "./types";
+
+/** Choice identity is browser freshness metadata, attached after the worker reply. */
+export interface ReaderSnapshot extends Snapshot {
+  readonly choices: ReaderChoices;
+}
+
+async function readerSnapshot(
+  worker: ReturnType<typeof session>,
+  kind: "select" | "preview",
+  index: number,
+  choices: ReaderChoices,
+): Promise<ReaderSnapshot> {
+  const snapshot = await worker.call<Snapshot>(kind, { index, choices });
+  return Object.assign(snapshot, { choices });
+}
 
 function session() {
   const worker = new Worker(new URL("./core.worker.ts", import.meta.url), {
@@ -77,8 +91,8 @@ export async function initializeCore() {
           budget,
           migrate,
         }),
-        select: (index: number) =>
-          candidate.call<Snapshot>("select", { index }),
+        select: (index: number, choices: ReaderChoices = {}) =>
+          readerSnapshot(candidate, "select", index, choices),
         activate() {
           if (active !== candidate) {
             active?.close();
@@ -90,8 +104,10 @@ export async function initializeCore() {
         },
       };
     },
-    select: (index: number) => active!.call<Snapshot>("select", { index }),
-    preview: (index: number) => active!.call<Snapshot>("preview", { index }),
+    select: (index: number, choices: ReaderChoices = {}) =>
+      readerSnapshot(active!, "select", index, choices),
+    preview: (index: number, choices: ReaderChoices = {}) =>
+      readerSnapshot(active!, "preview", index, choices),
     resources: (choices: ReaderChoices, temporary: boolean) =>
       active!.call<ResourceSummary>("resources", { choices, temporary }),
     catalog: catalog() as CatalogEntry[],
@@ -99,23 +115,6 @@ export async function initializeCore() {
     properties: (id: string) =>
       (block_properties(id) ?? {}) as Record<string, string[]>,
     normalize: (state: BlockState) => normalize_block(state) as BlockState,
-    connections: (snapshot: Snapshot) => {
-      const automatic = (block: Snapshot["blocks"][number]) =>
-        block.state.id === "minecraft:redstone_wire" &&
-        ["north", "east", "south", "west"].some(
-          (key) => !(key in block.state.properties),
-        );
-      if (!snapshot.blocks.some(automatic) && !snapshot.removed.some(automatic))
-        return snapshot;
-      return {
-        ...snapshot,
-        ...(resolve_connections({
-          blocks: snapshot.blocks,
-          added: snapshot.added,
-          removed: snapshot.removed,
-        }) as Pick<Snapshot, "blocks" | "added" | "removed">),
-      };
-    },
   };
 }
 export type Core = Awaited<ReturnType<typeof initializeCore>>;

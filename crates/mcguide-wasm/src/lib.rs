@@ -112,6 +112,39 @@ pub fn select_step(index: usize) -> Result<JsValue, JsValue> {
     })
 }
 
+/// A browser selection includes resolved reader geometry, computed in its worker.
+/// The logical snapshot export remains available to native/authoring consumers.
+#[wasm_bindgen]
+pub fn select_reader_step(index: usize, choices: JsValue) -> Result<JsValue, JsValue> {
+    read_step(index, choices, false)
+}
+
+#[wasm_bindgen]
+pub fn preview_reader_step(index: usize, choices: JsValue) -> Result<JsValue, JsValue> {
+    read_step(index, choices, true)
+}
+
+fn read_step(index: usize, choices: JsValue, preview: bool) -> Result<JsValue, JsValue> {
+    let choices: mcguide_core::ReaderChoices = serde_wasm_bindgen::from_value(choices)
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
+    // Reject invalid reader state before changing the logical selection.
+    let choices =
+        mcguide_core::normalize_choices(&choices).map_err(|error| JsValue::from_str(&error))?;
+    STATE.with(|state| {
+        let mut borrow = state.borrow_mut();
+        let world = borrow
+            .as_mut()
+            .ok_or_else(|| JsValue::from_str("No valid guide is loaded."))?;
+        let previous = world.resource::<mcguide_engine::Selection>().0.unwrap_or(0);
+        select(world, index).map_err(|message| JsValue::from_str(&message))?;
+        let result = mcguide_engine::reader_snapshot(world, &choices);
+        if preview {
+            select(world, previous).map_err(|message| JsValue::from_str(&message))?;
+        }
+        value(&result.map_err(|message| JsValue::from_str(&message))?)
+    })
+}
+
 /// Capture a thumbnail snapshot without changing the user's selected step.
 #[wasm_bindgen]
 pub fn preview_step(index: usize) -> Result<JsValue, JsValue> {
