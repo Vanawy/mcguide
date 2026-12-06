@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { ViewHelper } from "three/addons/helpers/ViewHelper.js";
+import {
+  createSignedViewHelper,
+  createSceneAxes,
+  type AxisColors,
+} from "./orientation";
 import {
   createScene,
   type PreparedAssets,
@@ -63,13 +67,24 @@ export function createViewport(
   );
   grid.position.y = -0.51;
   scene.add(grid);
+  const axisColors: AxisColors = [
+    themeColor("--removed"),
+    themeColor("--added"),
+    themeColor("--axis-z"),
+  ];
+  const axes = createSceneAxes(scene, host, axisColors);
   const content = new THREE.Group();
   scene.add(content);
   const spatial = spatialHelpers(scene, host);
   let synthetic: ReturnType<typeof placeholderScene>[] = [];
   const gizmoHost = document.createElement("div");
   gizmoHost.className = "orientation-gizmo";
-  gizmoHost.title = "Click an axis for a flat cardinal view";
+  gizmoHost.title =
+    "Click +X / −X, +Y / −Y, or +Z / −Z for a flat cardinal view";
+  gizmoHost.setAttribute(
+    "aria-label",
+    "Orientation: X east/west, Y up/down, Z south/north; signed axis endpoints",
+  );
   host.append(gizmoHost);
   const gizmoRenderer = new THREE.WebGLRenderer({
     alpha: true,
@@ -78,7 +93,11 @@ export function createViewport(
   gizmoRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   gizmoRenderer.setSize(128, 128);
   gizmoHost.append(gizmoRenderer.domElement);
-  let helper = new ViewHelper(camera, gizmoRenderer.domElement);
+  const helper = createSignedViewHelper(
+    camera,
+    gizmoRenderer.domElement,
+    axisColors,
+  );
   let handles: SceneHandle[] = [];
   let generation = 0;
   let bounds = new THREE.Box3(
@@ -119,8 +138,7 @@ export function createViewport(
     }
     camera = next;
     controls.object = next;
-    helper.dispose();
-    helper = new ViewHelper(camera, gizmoRenderer.domElement);
+    helper.camera = next;
     helper.center.copy(controls.target);
     resize();
     controls.update();
@@ -263,6 +281,7 @@ export function createViewport(
         ? cellBounds({ min: [-1, 0, -1], max: [1, 1, 1] })
         : box;
       grid.position.y = bounds.min.y - 0.015;
+      axes.setFloor(grid.position.y);
       if (frameAfter) frame();
       report(`${snapshot.blocks.length.toLocaleString()} blocks`);
     } catch (error) {
@@ -284,6 +303,7 @@ export function createViewport(
     for (const handle of handles) handle.sortTranslucent(camera);
     renderer.render(scene, camera);
     spatial.update(camera);
+    axes.update(camera);
     helper.center.copy(controls.target);
     helper.render(gizmoRenderer);
   });
@@ -304,6 +324,7 @@ export function createViewport(
     dispose() {
       clear();
       spatial.dispose();
+      axes.dispose();
       observer.disconnect();
       renderer.setAnimationLoop(null);
       controls.dispose();

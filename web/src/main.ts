@@ -3,6 +3,8 @@ import exampleSource from "../../.agents/skills/mcguide/assets/example.mcguide?r
 import { layout } from "./layout";
 import { setupAiDisclosure } from "./ai-disclosure";
 import { setupApplicationMenus } from "./menus";
+import { setupPaneResizing, type PaneSizes } from "./pane-resizing";
+import { restoreSlicePreferences } from "./slice-preferences";
 import { initializeCore, type CoreJob } from "./core";
 import { filenameSuggestion } from "./filenames";
 import { resolvedSnapshot } from "./substitutions";
@@ -49,6 +51,8 @@ interface Preferences {
   orthographic: boolean;
   originOn: boolean;
   placeholdersOpen: boolean;
+  placeholdersCollapsed: boolean;
+  paneSizes: PaneSizes;
   stepNumbers: boolean;
 }
 
@@ -77,6 +81,7 @@ async function start() {
   const preferences = await recall<Preferences>("preferences").catch(
     () => undefined,
   );
+  const panes = setupPaneResizing(preferences?.paneSizes, persistPreferences);
   let source = (saved?.source ?? exampleSource).replace(/\r\n/g, "\n");
   let lastValid = (saved?.lastValid ?? exampleSource).replace(/\r\n/g, "\n");
   let savedSource = saved?.savedSource ?? source;
@@ -95,8 +100,7 @@ async function start() {
   let validationJob: CoreJob | undefined;
   let reader: ReaderUI | undefined;
   let transfers: ReturnType<typeof createGuideTransfers> | undefined;
-  let ranges: SliceRanges = preferences?.ranges ?? [null, null, null];
-  let axis = preferences?.axis ?? 1;
+  let { ranges, axis } = restoreSlicePreferences(preferences);
   let limits: [[number, number], [number, number], [number, number]] = [
     [0, 0],
     [0, 0],
@@ -181,6 +185,11 @@ async function start() {
         originOn: reader?.originOn ?? preferences?.originOn ?? false,
         placeholdersOpen:
           reader?.placeholdersOpen ?? preferences?.placeholdersOpen ?? false,
+        placeholdersCollapsed:
+          reader?.placeholdersCollapsed ??
+          preferences?.placeholdersCollapsed ??
+          false,
+        paneSizes: panes.sizes(),
         stepNumbers:
           element("step-numbers").getAttribute("aria-checked") !== "false",
       };
@@ -661,9 +670,9 @@ async function start() {
       input.value = String(value);
       input.disabled = ranges[axis] === null;
     }
-    for (const button of document.querySelectorAll<HTMLButtonElement>(
-      "[data-axis]",
-    )) {
+    for (const button of element(
+      "slice-panel",
+    ).querySelectorAll<HTMLButtonElement>("[data-axis]")) {
       const selected = Number(button.dataset.axis) === axis;
       button.classList.toggle("selected", selected);
       button.setAttribute("aria-pressed", String(selected));
@@ -685,9 +694,9 @@ async function start() {
     updateSliceInputs();
     refreshView();
   }
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    "[data-axis]",
-  ))
+  for (const button of element(
+    "slice-panel",
+  ).querySelectorAll<HTMLButtonElement>("[data-axis]"))
     button.onclick = () => {
       axis = Number(button.dataset.axis);
       updateSliceInputs();
@@ -719,21 +728,14 @@ async function start() {
   element("highlight").onchange = () => refreshView();
   element("frame").onclick = () => viewport.frame();
   function syncProjection() {
-    for (const button of document.querySelectorAll<HTMLButtonElement>(
-      "[data-projection]",
-    )) {
-      const selected =
-        (button.dataset.projection === "orthographic") ===
-        viewport.orthographic;
-      button.classList.toggle("selected", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    }
+    const button = element("projection-toggle");
+    button.setAttribute("aria-checked", String(viewport.orthographic));
+    button.title = viewport.orthographic
+      ? "Orthographic · Switch to perspective"
+      : "Perspective · Switch to orthographic";
   }
-  for (const button of document.querySelectorAll<HTMLButtonElement>(
-    "[data-projection]",
-  ))
-    button.onclick = () =>
-      viewport.switchProjection(button.dataset.projection === "orthographic");
+  element("projection-toggle").onclick = () =>
+    viewport.switchProjection(!viewport.orthographic);
   function setPanelOpen(id: string, open: boolean) {
     element(id).setAttribute("aria-checked", String(open));
   }
@@ -987,6 +989,7 @@ async function start() {
     toast,
     originInitially: preferences?.originOn ?? false,
     placeholdersInitially: preferences?.placeholdersOpen ?? false,
+    placeholdersCollapsedInitially: preferences?.placeholdersCollapsed ?? false,
   });
   if (invalidChoices)
     toast(

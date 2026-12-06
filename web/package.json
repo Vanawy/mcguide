@@ -12,7 +12,9 @@
     "test:v2": "node --experimental-strip-types scripts/check-v2.mjs",
     "build": "npm run wasm && npm run check && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test:workers": "node scripts/check-workers.mjs"
+    "test:workers": "node scripts/check-workers.mjs",
+    "test:orientation": "node --experimental-strip-types scripts/check-orientation.mjs",
+    "test:panes": "node --experimental-strip-types scripts/check-panes.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.0",

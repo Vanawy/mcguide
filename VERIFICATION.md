@@ -74,3 +74,45 @@ The computer-use browser host was unavailable in this session. Earlier user conf
 5. Real cross-origin HTTPS/CORS/redirect/network behavior, large-link messaging compatibility, and browser-native gzip behavior across supported browsers. URL spelling checks reduce obvious local targeting; they do not prove DNS/rebinding isolation.
 
 Start manual review with `examples/bridge.mcguide`: choose independent deck/rail materials, inspect coordinate ranges and origin, compare temporary/final Resources, and share/reopen the guide with an unsaved draft present. No v2 browser/GPU performance claim is made.
+
+
+## V2 design consistency refinement — 2026-12-06
+
+The new View/Editor toggles now share the original pane-toggle checkmark markup. New search/URL/property/source controls, headings, action groups, placeholder/picker selection states, and resource rows use the established light-theme styles. The refinement preserves the v1 visual direction and existing source/domain behavior.
+
+TypeScript, the Vite production build, formatting, and the Impeccable mechanical scan pass; the scan reported no findings. Text contrast was checked for the reused field, selected, warning, and diagnostic token pairs. The browser access host is still unavailable, so rendered desktop/mobile balance, actual native form-control appearance, and mouse/keyboard interaction remain unverified. These checks do not replace browser review.
+
+
+## Inline references and orientation refinement — 2026-12-06
+
+Coordinate references now use borderless inline data labels with a dotted underline, a smaller crosshair, and amber selection with a solid underline. The selected reference's camera action is a quiet Frame control with its full accessible name. Source syntax and coordinate text are unchanged. The placeholder header now stays above its own scrollable body.
+
+The orientation gizmo labels positive and negative X/Y/Z endpoints, using the existing axis palette. Scene guides add colored X/Z grid center lines, a vertical Y axis, and signed labels that clip and avoid overlaps. These helpers remain separate from build bounds and thumbnails. Menu ellipses follow the findings in `docs/research/menu-ellipsis.md`.
+
+`npm --prefix web run test:orientation` exercises the real Three.js helper adapter with a recording canvas context: all six signed endpoint textures, colors, independent texture disposal, floor-axis placement, projected label bounds, cardinal-view label separation, and signed endpoint picking after camera rebinding pass. The latter uses a renderer stub only to update the real helper/camera matrices; it does not assert pixels. This is a CPU/library integration check, not a rendered browser/GPU test. Impeccable screenshot capture failed because Chrome/Chromium is absent; the CUA browser host is also unavailable. Rendered label legibility, occlusion, and picking remain manual-review items.
+
+## Pane sizing and projection switch — 2026-12-06
+
+Perspective/orthographic is now one icon switch with a single keyboard stop, accessible state, and a current-mode/action tooltip. Scene labels have no white chips and follow the clipped visible ends of the signed axis lines. Placeholders collapses its body in place; the View menu still controls whole-pane visibility.
+
+Shared pane boundaries support horizontal/vertical pointer and keyboard resizing, reset, drag cancellation, and persisted sizes with responsive limits. Mobile step-strip height is independent of desktop step-rail width. Fixed overlay resize handles stay fixed with their panes while the workspace scrolls. Slices has native two-direction resizing.
+
+`npm --prefix web run test:panes` checks real boundary handlers against a recording DOM: arrows do not bubble into step navigation, pointer release persists once, Escape/cancel restores sizes, double-click resets, collapsed/hidden panes lose their dividers with focus recovery, and narrow windows clamp sizes while preserving desktop requests. These are interaction/state checks, not browser layout or rendering tests. Production build, TypeScript, orientation checks (including small axis-label text contrast), pane interaction checks, and formatting passed. Browser screenshots and rendered mouse/touch review remain unavailable in this environment as noted above.
+
+Follow-up from the user's screenshot: a collapsed Placeholders pane with Source hidden was still reserving its full column. The workspace now releases that column and keeps a compact header above the canvas, with the gizmo below it. The recording-DOM regression checks cover dock-boundary availability with Source open, Source hidden/collapsed, and expanded again, including saved-width retention. CSS placement still requires rendered review.
+
+Resources placement follow-up: the instructions header now has two groups: navigation/progress on the left and Resources/Collapse on the right. The latter wraps together and preserves DOM focus order. Impeccable's layout assessment informed the grouping; its screenshot command was attempted at 1440×1000, 1024×768, and 390×844, but Chrome/Chromium remains absent. Rendered spacing and wrap balance therefore still need browser review.
+
+The production build and TypeScript check passed. The scoped Impeccable layout detector returned no findings; the instructions component preview and design metadata references are valid.
+
+## Refresh recovery after pane resizing — 2026-12-06
+
+Root cause: global `[data-axis]` slice selectors also matched the new resize boundaries, whose axes are `x`/`y`. A boundary click ran a slice handler, converted that value to `NaN`, and allowed the scheduled preferences write to save it. On refresh, slice input setup indexed an undefined range and interrupted guide validation/selection, leaving the partly initialized interface shown in the user's screenshot.
+
+Both slice selectors now stay inside the Slices panel. Slice preferences are validated when restored: invalid axes fall back to Y, malformed ranges reset individually, and valid filters remain. Draft text, selected-step recovery, asset files, reader choices, and unrelated preferences are not cleared.
+
+`npm --prefix web run test:panes` reproduced the range-index exception before the fix. Its recording-DOM integration case executes the actual main.ts restore/binding source alongside the real pane module, checking resize clicks, structured-clone/reload, existing `NaN` settings, other invalid axes/ranges, valid preference retention, and working slice buttons. It now passes, as do the production build, TypeScript, orientation checks, and formatting. This exercises the failing slice initialization path; full rendered browser startup is not automated in this environment.
+
+## Pre-commit verification — 2026-12-06
+
+The complete Rust workspace suite (17 tests), Clippy with warnings denied, and Rust formatting passed. The browser production build/TypeScript check, WASM contract, v2 transport, worker contract, orientation, pane/refresh regression suite, and formatting for all changed frontend files passed. Design metadata references and shared hook JSON configs are valid; `git diff --check` is clean. The build retains its existing large-JavaScript-chunk advisory. Rendered browser verification remains unavailable because the browser host and Chrome/Chromium capture executable are absent.

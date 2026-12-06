@@ -41,12 +41,14 @@ interface Context {
   toast(message: string): void;
   originInitially: boolean;
   placeholdersInitially: boolean;
+  placeholdersCollapsedInitially: boolean;
 }
 
 /** Reader-only state. It never mutates authored blocks or source text. */
 export function createReaderUI(ctx: Context) {
   let originOn = ctx.originInitially,
-    placeholdersOpen = ctx.placeholdersInitially;
+    placeholdersOpen = ctx.placeholdersInitially,
+    placeholdersCollapsed = ctx.placeholdersCollapsedInitially;
   let active: Coordinate | null = null;
   const coordinateNodes = new Map<
     Coordinate,
@@ -132,16 +134,27 @@ export function createReaderUI(ctx: Context) {
       const button = document.createElement("button");
       button.className = "coordinate-reference";
       button.type = "button";
-      button.append(document.createTextNode(token.label + " "));
-      const icon = document.createElement("span");
-      icon.textContent = "⌖";
+      const label = document.createElement("span");
+      label.className = "coordinate-label";
+      label.textContent = token.label;
+      button.append(label);
+      const icon = document.createElementNS(
+        "http://www.w3.org/2000/svg",
+        "svg",
+      );
+      icon.setAttribute("viewBox", "0 0 16 16");
       icon.setAttribute("aria-hidden", "true");
+      icon.innerHTML =
+        '<circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 1v3m0 8v3M1 8h3m8 0h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
       button.append(icon);
       button.setAttribute("aria-label", `Highlight ${token.label}`);
       button.setAttribute("aria-pressed", String(active === token));
       const frame = document.createElement("button");
-      frame.className = "reference-frame";
-      frame.textContent = "Frame reference";
+      frame.type = "button";
+      frame.className = "reference-frame text-button";
+      frame.textContent = "Frame";
+      frame.title = "Frame reference";
+      frame.setAttribute("aria-label", `Frame reference ${token.label}`);
       frame.hidden = active !== token;
       const state = ctx.state();
       button.disabled = frame.disabled =
@@ -169,13 +182,25 @@ export function createReaderUI(ctx: Context) {
   }
   function syncPane() {
     el("placeholders-panel").hidden = !placeholdersOpen;
+    el("placeholders-panel").classList.toggle(
+      "collapsed",
+      placeholdersCollapsed,
+    );
+    el("placeholder-content").hidden = placeholdersCollapsed;
+    el("placeholder-collapse").textContent = placeholdersCollapsed
+      ? "Expand"
+      : "Collapse";
+    el("placeholder-collapse").setAttribute(
+      "aria-expanded",
+      String(!placeholdersCollapsed),
+    );
     el("placeholders-toggle").setAttribute(
       "aria-checked",
       String(placeholdersOpen),
     );
-    document
-      .querySelector(".workspace")!
-      .classList.toggle("placeholders-open", placeholdersOpen);
+    const workspace = document.querySelector(".workspace")!;
+    workspace.classList.toggle("placeholders-open", placeholdersOpen);
+    workspace.classList.toggle("placeholders-collapsed", placeholdersCollapsed);
   }
   el("origin-toggle").onclick = () => setOrigin(!originOn);
   el("find-origin").onclick = () => {
@@ -184,9 +209,10 @@ export function createReaderUI(ctx: Context) {
     ctx.viewport.frameRegion({ min: [0, 0, 0], max: [0, 0, 0] });
   };
   el("placeholders-toggle").onclick = togglePlaceholders;
-  el("placeholder-close").onclick = () => {
-    togglePlaceholders();
-    el("view-menu-trigger").focus();
+  el("placeholder-collapse").onclick = () => {
+    placeholdersCollapsed = !placeholdersCollapsed;
+    syncPane();
+    ctx.persistPreferences();
   };
   function updateChoice(id: string, choice: ReaderChoice) {
     if (choice.kind === "block")
@@ -224,6 +250,9 @@ export function createReaderUI(ctx: Context) {
       : state.pending || state.source !== state.lastValid
         ? "Showing choices for the last valid preview."
         : "Choices apply across every step and stay on this device.";
+    el<HTMLButtonElement>("placeholder-reset").disabled = !Object.values(
+      state.choices,
+    ).some((choice) => choice.kind !== "unassigned");
     for (const id of state.guide?.placeholders ?? []) {
       if (!`${id} ${placeholderLabel(id)}`.toLowerCase().includes(query))
         continue;
@@ -253,6 +282,23 @@ export function createReaderUI(ctx: Context) {
       ] as const) {
         const button = document.createElement("button");
         button.textContent = text;
+        button.className = text === "Reset" ? "text-button" : "compact";
+        if (text === "Reset")
+          button.disabled =
+            !state.choices[id] || state.choices[id].kind === "unassigned";
+        if (text === "Choose block") {
+          button.setAttribute("aria-haspopup", "dialog");
+          button.setAttribute("aria-controls", "block-picker");
+          button.classList.toggle(
+            "selected",
+            state.choices[id]?.kind === "block",
+          );
+        }
+        if (text === "None") {
+          const selected = state.choices[id]?.kind === "none";
+          button.classList.toggle("selected", selected);
+          button.setAttribute("aria-pressed", String(selected));
+        }
         button.onclick = action;
         actions.append(button);
       }
@@ -271,6 +317,7 @@ export function createReaderUI(ctx: Context) {
             const label = document.createElement("label");
             label.append(document.createTextNode(key));
             const select = document.createElement("select");
+            select.className = "form-control";
             select.dataset.property = key;
             for (const value of values) {
               const option = new Option(value, value);
@@ -334,6 +381,10 @@ export function createReaderUI(ctx: Context) {
         ctx.assets.image(entry),
       );
       button.title = entry.id;
+      const choice = ctx.state().choices[pickerID];
+      const selected = choice?.kind === "block" && choice.state.id === entry.id;
+      button.classList.toggle("selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
       button.onclick = () => {
         try {
           updateChoice(pickerID, {
@@ -346,6 +397,12 @@ export function createReaderUI(ctx: Context) {
         }
       };
       list.append(button);
+    }
+    if (!blocks.length) {
+      const empty = document.createElement("p");
+      empty.className = "panel-note";
+      empty.textContent = "No matching blocks.";
+      list.append(empty);
     }
     el("blocks-more").hidden = blocks.length <= pickerLimit;
   }
@@ -521,6 +578,9 @@ export function createReaderUI(ctx: Context) {
     },
     get placeholdersOpen() {
       return placeholdersOpen;
+    },
+    get placeholdersCollapsed() {
+      return placeholdersCollapsed;
     },
   };
 }
