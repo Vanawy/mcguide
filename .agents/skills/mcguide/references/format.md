@@ -1,126 +1,114 @@
-# MCGuide version 1
+# MCGuide format 2
 
-Status: version 1, approved in the product interview. The Rust compiler and validator implement this contract; use the shared validator to check authored guides.
+This reference describes the shared Rust validator and browser format. New guides use `mcguide 2`; older guides remain readable under their original version-1 rules before migration. The supported game target is Minecraft Java 26.3.
 
-## Document structure
+## Document and steps
 
-A `.mcguide` file is UTF-8 text. LF and CRLF line endings are accepted. The first nonblank, noncomment line is `mcguide 1`. Document metadata appears before steps:
+A `.mcguide` file is UTF-8 text. The first nonblank, noncomment line is `mcguide 2`. A leading BOM is accepted. Metadata belongs before the first step:
 
 ```text
-mcguide 1
+mcguide 2
 minecraft: 26.3
-title: Small redstone build
+name: bridge
+title: A bridge of [stone]
 
 begin
 title: Foundation
 description:
-Place [stone] beneath the [redstone].
-
-+ stone @ 0,0,0; 1,0,0; 2,0,0
+Fill @0,0,0..4,0,2 with [stone].
++ stone @ 0,0,0..4,0,2
 end
 ```
 
-`minecraft:` is required; the initial implementation supports Java 26.3. It selects the block/item registry and defaults. Document `title:` is optional and otherwise falls back to the opened filename or an untitled-guide label. Scalar values are the remainder of their line, trimmed; quotation marks are ordinary text and are not required. Duplicate document fields, unknown document fields, unsupported versions, or text outside the defined structure are errors. A valid document contains at least one step.
+`minecraft:` is required. Optional `name:` is a unique, nonempty plain-text filename suggestion: `name: bridge` suggests `bridge.mcguide`. It is independent of the optional display `title:`. Unknown/duplicate fields are errors. Values are trimmed line remainders; quotation marks are ordinary text. The browser sanitizes filename suggestions without rewriting source or changing an existing Save target. Without a usable name, it uses the same guide's local filename or `unnamed.mcguide` for a new import.
 
-Leading/trailing whitespace is allowed around structural lines. Whole-line `#` comments and blank lines are allowed before the header and between steps. A `#` occurring after other text is ordinary content; inline comments are not part of this grammar.
+`begin` and `end` occupy their own lines and do not nest. At least one step is required. Step numbers are inferred from source order; never write badge text such as `#step1` after `begin`. The editor displays these labels without including them in the file.
 
-## Step boundaries and fields
+Inside a step, optional `title:` precedes optional `description:`. Its same-line remainder starts description text. Ordinary following lines remain description until `end`; change lines and whole-line `#` comments are excluded. Blank description lines retain paragraph boundaries. Once description starts, apparent fields such as `name: example` or `title: reminder` are prose. A step may be instruction-only or empty. Comments start with `#` after optional indentation; inline `#` is ordinary content.
 
-`begin` starts a step and `end` closes it. Each marker occupies its own line. Steps do not nest. An unmatched marker is an error. Markers explicitly delimit steps so the editor can fold them even while the document is being edited.
-
-Step numbers come from source order. The viewer displays one-based numbers, using `Step N` when a title is absent. Numbers are not written into the format.
-
-Inside a step:
-
-- An optional single-line `title:` field appears before `description:`. Its value supports text references.
-- An optional `description:` marker starts description collection. Its same-line remainder, if any, is the first description text.
-- Change lines can occur before or after `description:`. They are never description content.
-- Whole-line comments are never description content. Blank lines within a description preserve paragraph boundaries; otherwise blank lines are ignored.
-- Ordinary lines after `description:` are description text until `end`. Their source order is preserved even if change/comment lines occur between them. Before `description:`, unrecognized text is an error.
-
-Title/description are optional, and a step may have no changes. Instruction-only steps retain the preceding build exactly. A completely empty step may produce a warning, but is valid. Repeating metadata before description collection is an error. Once description collection starts, apparent field text such as `title: reminder` is prose rather than another field.
-
-### Reserved prose
-
-After `description:`, a leading backslash escapes a line that would otherwise be structural, a change, or a comment. The viewer removes that one backslash and preserves the remainder as description text:
+Escape an otherwise reserved description line with one leading backslash:
 
 ```text
 description:
-\# This is visible text, not a comment.
-\+ This is a visible plus sign, not an addition.
+\# Visible comment-like prose.
+\+ Visible plus sign.
 \end
 end
 ```
 
-The third line of description displays `end`; the final unescaped `end` closes the step. Other backslashes remain literal. Match escaped reserved syntax after optional indentation; indentation is not required for multiline descriptions. `begin` encountered inside an open step is a nesting error unless escaped.
+The viewer removes that structural escape. Other backslashes remain literal except coordinate-reference escapes below. Text is displayed as text; HTML, scripts, external images, and executable commands are not supported.
 
-## Block changes
+## Changes and coordinate ranges
 
 ```text
-+ stone @ 1,2,3; 1,3,3
-- oak_log @ -1,2,3
-+ minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false] @ 2,0,3
++ stone @ 0,0,0..4,0,2; -1,0,0
++ oak_log[axis=x] @ 1,1,0
+- oak_log @ 1,1,0
 ```
 
-A change line consists of a sign, block identifier, optional property list, `@`, and one or more positions separated by semicolons. The sign is `+` for addition or `-` for removal. A final semicolon is optional. Properties use `key=value` entries separated by commas. Whitespace around separators is accepted. Duplicate property keys are errors.
+Each change is `+` or `-`, a canonical block ID, optional `[key=value,...]`, `@`, and semicolon-separated points/ranges. A final semicolon is allowed. Whitespace around command separators is accepted. A point has three signed decimal integers in the inclusive i32 interval −2147483648…2147483647. X is east, Y up, Z south; origin is always `(0,0,0)` and negative positions are valid.
 
-Identifiers and property values use Minecraft's canonical case-sensitive spelling. An omitted namespace means `minecraft`; commands require block IDs from the selected registry. A custom texture pack changes rendering, not which block IDs/properties the game target supports. Common prose item IDs are not command aliases: `redstone` is an item, while the wire block is `redstone_wire`.
+A range `x,y,z..x,y,z` fills the inclusive 3D cuboid between unordered corners. Equal axes form a layer/line; entirely identical corners select one cell and warn. Points and ranges may be mixed on either operation. Source stays compact; validation never rewrites ranges into lists.
 
-Positions are signed integer X,Y,Z coordinates. X points east, Y up, and Z south. Negative coordinates are valid. Every position contains exactly three coordinates within the implementation's documented integer bounds. The build starts empty; an unoccupied position is air. Version 1 uses explicit positions, without ranges, relative coordinates, fill commands, or executable expressions.
+An omitted namespace means `minecraft`. Build commands require registry block IDs: prose `[redstone]` is an item reference, while a wire placement uses `redstone_wire`. Air is empty space, not a placement; remove an existing block instead. Resource packs change appearance, not valid IDs/properties. Additions normalize omitted properties to pinned registry defaults; explicitly specify needed orientation/connections. The viewer does not simulate Minecraft placement updates, redstone, fluids, or neighbor changes.
 
-Air identifiers are not placements in this sparse-world model: express removal with `-` and the expected existing block. The validator should explain this if air is used in a change. Air can still be mentioned in prose if the reference registry supports it.
+## Transactional replay and conflicts
 
-## Validation and replay
+The guide starts empty. For each step:
 
-The complete guide is validated before it becomes active. Diagnostics carry source spans and, where applicable, the step, position, expected state, and actual state. The browser and AI validator share this contract.
+1. Normalize additions and coalesce same-operation overlaps. Matching normalized added states warn and count once; different IDs/states error. Compatible overlapping removals warn and combine all specified property guards; contradictory guards error.
+2. Check removals against the world immediately before the step. The ID and every explicit property guard must match. Prefer ID-only removals; orientation is optional. Exact removed states are captured for ghosts and backward replay.
+3. Evaluate additions after removals, regardless of textual order. Every addition must target an empty position; an occupied add errors even for the same block/state.
+4. Commit the step atomically. Errors reject the complete candidate guide; dependent later steps are not claimed validated. The browser retains its previous valid preview while an edited source is invalid/pending.
 
-For each step:
+A removal plus addition at one coordinate is an explicit replacement, in either source order. Material totals and snapshots count coalesced cells. Grouped diagnostics provide affected counts, up to three deterministic positions, and useful source spans; at most 100 groups plus a summary are returned.
 
-1. Validate syntax, registry IDs, property keys/values, and duplicate changes. At most one removal and one addition may address a given position in a step. Repeating a position within a list or another line of the same operation is an error.
-2. Evaluate every removal against the world immediately before the step. The block ID must match. Only explicitly specified removal properties constrain the match; a missing position or mismatched property is a conflict.
-3. Apply removals to a provisional state. Normalize additions by filling unspecified properties with the selected registry's defaults. Every addition must target a now-unoccupied position.
-4. Commit the step atomically when its changes succeed. An error rejects it; later dependent steps must not produce misleading cascaded state errors from a fabricated intermediate world.
+## Expansion budget and approval
 
-The usual removal needs only an ID and position, such as `- oak_log @ 1,2,3`. Orientation is not required: the engine captures the actual old state for replay and removal ghosts. Explicit properties on a removal are optional guards for a deliberate state check.
+Default budget: **100,000 raw coordinate visits across the complete guide**, including additions, removals, repeated points, and overlaps before coalescing. A checked volume preflight runs before expansion. Optional top-level `requested-budget: N` is a positive decimal integer request, not permission.
 
-Removing and adding at the same position is a replacement, including a change of state for the same block type. These two source orders have the same meaning:
+The browser provides source inspection and a session-only Raise limit action; an oversized opened guide with a request invites review. Editing does not repeatedly prompt. Opening another guide or reloading resets permission. CLI validation/migration remain noninteractive and require explicit `--budget N` for an override.
 
-```text
-- oak_log @ 1,2,3
-+ oak_log[axis=y] @ 1,2,3
-```
+AI tools must obtain user approval before increasing the limit. Reuse an already approved limit for the same guide/session; neither metadata nor a need to make validation pass grants approval.
 
-```text
-+ oak_log[axis=y] @ 1,2,3
-- oak_log @ 1,2,3
-```
-
-An addition onto an occupied position is an error even if the existing state appears identical. There is no silent overwrite. A removal with no property list matches any state of the named block. Explicit guards make intended orientation/connection checks stronger.
-
-The renderer preserves normalized authored states. It does not infer placement updates, solve stair/fence connections, run redstone, or simulate fluids. Specify nondefault properties required by the intended build. There is no arbitrary script execution, timer syntax, or command language inside descriptions.
-
-The cumulative preview for step N is the world after that step. Its addition overlay uses the added states; its removal ghosts use exact states captured before removal. A replacement can therefore show both its removed and added state. Replaying backward restores the previous state exactly. An instruction-only step has no delta.
-
-## Text references and icons
-
-References work in document/step titles and descriptions:
+## Reader-configurable placeholders
 
 ```text
-title: Place [redstone]
+begin
+title: Choose [placeholder:roof]
 description:
-Run [redstone_wire] across the [stone].
+Cover @0,2,0..4,2,2 with [placeholder:roof].
++ placeholder:roof @ 0,2,0..4,2,2
+end
 ```
 
-`[id]` accepts an optional namespace. Bare names imply `minecraft`. Resolve items first, then blocks, so `[redstone]` gets the dust item icon and `[redstone_wire]` gets a block icon. Labels are readable, humanized names; the requested bare `[redstone]` displays `Redstone` followed by its icon. Preserve the reference token in the editable source.
+`placeholder:<name>` is a special logical block ID. Names use lowercase letters, digits, `_`, `.`, `/`, or `-`, and must be nonempty. Use distinct IDs when parts may need different materials or orientations; declarations are unnecessary. Placeholder commands are property-free. Removing one must name its authored placeholder ID, even after the reader chooses a concrete block.
 
-Unknown references produce warnings, a visible readable token, and a placeholder icon. They do not invalidate otherwise correct geometry. Unknown build-command IDs do invalidate geometry. Ordinary brackets that do not form an identifier-shaped reference remain literal text.
+Readers independently choose Unassigned, None, or a full valid non-air block state for each ID. These choices affect the entire guide, scenes, thumbnails, icons, and resource counts; source identity, occupancy, removal conflicts, and budget remain logical. None hides geometry while retaining occupancy. Choices stay in the local workspace and are excluded from saves/share links. Unknown reference-only placeholders warn and do not create configurable entries.
 
-Version 1 text references identify material types; state/property lists belong in build commands. Text is escaped for display. Raw HTML, scripts, and external image markup do not execute. The editor uses the same registry/resolution rules and icon cache for reference autocomplete, while command autocomplete offers block IDs and valid properties/values.
+## Instructions, icons, and coordinate targets
 
-## Validation status and changes
+Material references `[id]` work in document/step titles and descriptions. Bare IDs imply `minecraft`; resolution prefers items, then blocks. `[redstone]` renders `Redstone` followed by its icon. `[placeholder:roof]` follows the reader's current choice. Unknown references warn with a readable fallback; unknown build-command IDs error. Property lists belong in commands, not material references.
 
-Save/edit the source as text. Folding, camera movement, selected step, slice ranges, resource packs, and progress/preferences are presentation state rather than geometry changes in the `.mcguide` document.
+**Descriptions only** support clickable `@x,y,z` and `@x,y,z..x,y,z` with no internal spaces. Corners/ranges follow command rules. Precede with whitespace, an opening quote/bracket, or start of text. Ordinary sentence punctuation stays outside the action. Numeric malformed candidates, trailing garbage, dangling `..`, and out-of-range values are errors; unrelated mentions, email addresses, and URLs stay literal.
 
-After a source edit, a complete successful validation replaces the active guide. On errors, the viewer retains the previous valid guide with an explicit stale-preview indicator. Warnings are displayed without blocking the new guide. A file that has never validated produces diagnostics and no manufactured partial preview.
+Prefix a numeric candidate with `\` to display it literally: `\@1,2,3`. Exactly one backslash is consumed, so `\\@1,2,3` displays one backslash and the literal coordinates. This also escapes malformed numeric candidates. Coordinate actions highlight cells/empty regions independently of change overlays, keep the camera until Frame reference is chosen, and respect slices. They are disabled when current source is invalid/pending.
 
-Use the shared Rust validator for authored examples and viewer documents. Report when it cannot be run; avoid creating an independent permissive parser in AI tooling.
+The Resources summary reports block-cell counts, not inventory/crafting/stack amounts. Include temporary uses per-resolved-ID peak live counts assuming removed blocks can be reused; disabling it reports final live counts. Properties are ignored for totals, contributions merge before peaks, None contributes zero, and relevant unassigned IDs mark the list incomplete.
+
+## Version 1 and migration
+
+Version 1 accepts explicit points, retains duplicate-operation errors, and treats description coordinates as literal prose. New metadata, ranges, and placeholders require format 2. Validate old source under its original rules first; invalid old source cannot be migrated.
+
+The shared migration changes the header, inserts targeted coordinate escapes to preserve formerly literal description text (including existing backslashes/malformed candidates), and normalizes CRLF to LF. It preserves unrelated characters, comments, formatting, BOM, and final-newline presence; it does not compact positions, insert metadata, change game versions, or save automatically. The browser migrates valid old files/recovered drafts in memory with notice and unsaved state; corrected old drafts have an explicit Migrate action.
+
+```sh
+mcguide validate build.mcguide --json
+mcguide migrate old.mcguide > migrated.mcguide
+# Only with user-approved permission for this guide/session:
+mcguide validate large.mcguide --budget 200000 --json
+```
+
+Migration writes source to stdout, notices/diagnostics to stderr, and never modifies its input. Use a different output path. Invalid migration exits 1 with no converted source. Current-version migration only normalizes line endings. Viewer input/editing/saves use LF; draft recovery is separate from saving a file.
+
+Share links contain a source snapshot, excluding assets and reader choices. Embedded links decode locally; external HTTPS file links require explicit Load and CORS. Anyone with a link can read its text; encoding is not encryption. A link does not grant budget permission.

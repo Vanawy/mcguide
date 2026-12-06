@@ -1,0 +1,42 @@
+mcguide 2
+minecraft: 26.3
+name: small-bridge
+title: A configurable [placeholder:deck] bridge
+
+begin
+title: Stone piers
+description:
+Build the two [stone] piers at @0,0,0..0,2,2 and @6,0,0..6,2,2.
++ stone @ 0,0,0..0,2,2; 6,0,0..6,2,2
+end
+
+begin
+title: Temporary support
+description:
+Use [dirt] beneath the center at @3,0,1..3,2,1. Remove it once the bridge is complete.
++ dirt @ 3,0,1..3,2,1
+end
+
+begin
+title: Lay [placeholder:deck]
+description:
+Choose a deck material in View → Placeholders, then cover @0,3,0..6,3,2.
+Each placeholder ID has its own independent choice. None hides it in the preview.
++ placeholder:deck @ 0,3,0..6,3,2
+end
+
+begin
+title: Add [placeholder:rails]
+description:
+Choose a separate material for the rails along @0,4,0..6,4,0 and @0,4,2..6,4,2.
+Use Slices to inspect the space under the deck.
++ placeholder:rails @ 0,4,0..6,4,0; 0,4,2..6,4,2
+end
+
+begin
+title: Remove temporary [dirt]
+description:
+Clear @3,0,1..3,2,1. Resources → Include temporary includes the support requirement;
+turn it off to see only blocks remaining in the final build.
+- dirt @ 3,0,1..3,2,1
+end

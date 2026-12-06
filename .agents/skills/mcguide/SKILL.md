@@ -7,7 +7,7 @@ description: Create, edit, or review .mcguide Minecraft build guides, including 
 
 Use this skill for `.mcguide` source documents. It describes the build-guide format, not a Minecraft command language or a general schematic format.
 
-Before authoring or reviewing a guide, read [references/format.md](references/format.md). It is the authoritative grammar and replay contract. For a starting document, use [assets/example.mcguide](assets/example.mcguide); preserve its format/game target unless the task calls for another supported target.
+Before authoring or reviewing a guide, read [references/format.md](references/format.md). It is the authoritative grammar and replay contract. For a starting document, use [assets/example.mcguide](assets/example.mcguide); use format 2 for new guides and preserve the pinned game target. For existing format-1 files, validate before using the shared migration; do not merely change the header.
 
 ## Work with the guide
 
@@ -24,3 +24,7 @@ The result is ready when the requested sequence replays, explicit removals match
 - Additions receive registry defaults for unspecified properties. Specify orientation/connection states deliberately when placement requires them. Prefer ID-only removals such as `- oak_log @ 1,2,3`; the engine captures the actual removed state. Add removal property guards only when a specific state check is intended.
 - Description text begins after `description:` and ends at `end`; change lines and whole-line comments are excluded. Use the reference's escapes for prose beginning with reserved syntax.
 - The viewer preserves authored states. Represent a changed block state as a replacement; use instruction-only steps for waiting/checking rather than inventing timers or simulation commands.
+- Prefer inclusive cuboid ranges for uniform regions; preserve comments and source formatting when editing. The full guide's raw visits, including removals and overlaps, count against the 100,000 default budget before coalescing.
+- Treat `requested-budget:` as a request only. Obtain user approval before passing a higher `--budget`; reuse an already approved same-guide/session ceiling. Report budget failures rather than silently bypassing them.
+- Use distinct property-free `placeholder:` IDs for independently configurable materials/states. Reader choices never replace their logical IDs in source or removal commands.
+- Use bare coordinate targets in descriptions and escape formerly literal numeric `@` text as documented. Keep optional `name:` independent of display `title:` and inferred step labels out of the source.

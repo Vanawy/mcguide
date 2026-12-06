@@ -1,6 +1,6 @@
 # Verification
 
-Checked locally on 2026-12-05 with Rust 1.100.0 and Node 26.13.1.
+Baseline checked locally on 2026-12-05 with Rust 1.100.0 and Node 26.13.1.
 
 ## Automated checks
 
@@ -49,3 +49,28 @@ TypeScript, production build, source wiring, HTML/CSS parsing, and design scanni
 The viewport legend and separate navigation footer are removed. Previous/next, one step count, a hollow 24px progress ring, and Collapse share the instructions header. The ring uses the primary green for progress and the selection tint for its empty track, with no center fill. Alt+1/2/3 toggle Slices/Instructions/Source, with hints in View; pane shortcuts work during source editing and yield to open dialogs. Repeated keydown events do not repeatedly toggle panes, and Ctrl+Alt combinations are excluded to avoid AltGr conflicts.
 
 The user reviewed the evolving interface through screenshots and accepted the compact redesign on 2026-12-06. Automated rendered review and the full browser interaction matrix remain unverified.
+
+
+## V2 verification — 2026-12-06
+
+Checked with Rust 1.100.0 and Node 26.13.1. The checks below execute native Rust and production WASM/transport modules; they do not execute a browser or GPU.
+
+- `cargo test --workspace --locked`: version-1 compatibility, shipped format-2 example, range corner order/coalescing/replacements, guard union/conflicts, exact budget preflight (including the full i32 cuboid without allocating it), precise coordinate diagnostics, literal-preserving BOM/CRLF migration, merged resource peaks/None, bounded diagnostic groups, ECS reversibility, and CLI stdout/input/override contracts.
+- `cargo clippy --workspace --all-targets --locked -- -D warnings` and formatting checks: no warnings or formatting errors.
+- `npm --prefix web run build`: Rust/WASM release build, TypeScript, and Vite static distribution. Both background workers and their WASM asset are emitted. Vite retains its advisory about a main chunk larger than 500 kB.
+- `npm --prefix web run test:wasm`: real production WASM compilation/replay/registry checks plus v2 ranges, placeholders, resource choices, budget rejection retaining the active world, and nonmutating migration.
+- `npm --prefix web run test:v2`: exact codec roundtrip of BOM/CRLF/Unicode/comments, binary major/signature, malformed/canonical Base64url, gzip truncation/trailing data/multiple members, UTF-8/header/version errors, fragment ambiguity, canonical local/private URL rejection, nested URL encoding, and filename sanitization/reserved names/200-byte Unicode boundary.
+- `npm --prefix web run test:workers`: production core/worker sources transpiled in a Node worker-port adapter against real WASM. Checks independent candidate worlds, explicit activation, resource queries, migration, canceled-job rejection, and active-world retention. This establishes worker protocol/state isolation under Node; it does not establish browser scheduling, networking, or DOM behavior.
+- Portable skill frontmatter validation and the shared Rust-backed helper validate both shipped guides without diagnostics. `examples/bridge.mcguide` has five steps, 59 raw visits, two independent placeholders, and temporary supports.
+
+### Browser checks still required
+
+The computer-use browser host was unavailable in this session. Earlier user confirmation of rendering/design predates v2. These outcomes remain unverified in a rendered browser:
+
+1. Editor badge/caret/copy/fold behavior, keyboard menu commands and search/Go to line focus, screen-reader announcements, and remembered preferences under storage denial.
+2. Origin/reference helpers with actual assets, glass, slices, empty regions, framing, and H; synthetic checker cubes; mapping/property changes across scenes and lazy thumbnails.
+3. Source/Placeholders docking at desktop and narrow widths, adjacent quantities/icons, resource filtering/sorting/complete-list copy, and focus retention during property refresh.
+4. Clean/dirty imports, invalid/legacy/over-budget review, edits and cancellation during progress, newer hash navigation, disclosure/recovery ordering, save picker/download behavior, and clipboard denial/expired activation.
+5. Real cross-origin HTTPS/CORS/redirect/network behavior, large-link messaging compatibility, and browser-native gzip behavior across supported browsers. URL spelling checks reduce obvious local targeting; they do not prove DNS/rebinding isolation.
+
+Start manual review with `examples/bridge.mcguide`: choose independent deck/rail materials, inspect coordinate ranges and origin, compare temporary/final Resources, and share/reopen the guide with an unsaved draft present. No v2 browser/GPU performance claim is made.

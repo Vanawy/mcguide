@@ -8,6 +8,10 @@ import {
   catalog,
   block_properties,
   parse_text,
+  load_with_budget,
+  migrate_source,
+  normalize_block,
+  resource_counts,
 } from "../src/generated/mcguide_wasm.js";
 
 initSync({
@@ -54,6 +58,41 @@ assert.ok(
   ),
 );
 assert.equal(parse_text("[redstone]")[0].label, "Redstone");
+const v2 =
+  "mcguide 2\nminecraft: 26.3\nname: test\nbegin\ndescription: Inspect @0,0,0.\n+ placeholder:roof @ 0,0,0..2,0,0\nend";
+const next = load_with_budget(v2, 100000);
+assert.equal(next.guide.version, 2);
+assert.equal(next.operations, "3");
+assert.deepEqual(next.guide.placeholders, ["placeholder:roof"]);
+assert.equal(
+  next.guide.steps[0].description_tokens.filter((t) => t.type === "coordinate")
+    .length,
+  1,
+);
+assert.equal(select_step(0).blocks.length, 3);
+const stone = normalize_block({ id: "minecraft:stone", properties: {} });
+assert.equal(
+  resource_counts({ "placeholder:roof": { kind: "block", state: stone } }, true)
+    .rows[0].quantity,
+  3,
+);
+assert.equal(
+  resource_counts({ "placeholder:roof": { kind: "none" } }, true).rows.length,
+  0,
+);
+const limited = load_with_budget(v2, 2);
+assert.equal(limited.guide, null);
+assert.equal(select_step(0).blocks.length, 3);
+const migration = migrate_source(
+  "mcguide 1\nminecraft: 26.3\nbegin\ndescription: @1,2,3\nend",
+  100000,
+);
+assert.ok(migration.source.includes("\\@1,2,3"));
+assert.equal(
+  select_step(0).blocks.length,
+  3,
+  "Nonmutating migration must preserve active world",
+);
 console.log(
-  "WASM contract passed: guide compilation, replay, thumbnail isolation, stale preview, registry serialization.",
+  "WASM contract passed: guide compilation, replay, thumbnail isolation, stale preview, registry serialization, v2 ranges/placeholders/resources/budgets/migration.",
 );

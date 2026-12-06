@@ -9,3 +9,15 @@ The approved specification is [SPEC.md](SPEC.md). Work is local; commits and pus
 5. **Verification and follow-up — initial checks complete.** Automated checks, native performance measurement, and the skill's real-validator authoring trial pass. Browser automation was unavailable; the user confirmed asset rendering. Broader manual interaction/GPU checks remain documented in VERIFICATION.md. The light theme and a user-directed UX refinement pass are implemented; rendered review and broader interaction checks remain open.
 
 Tests follow the source-to-validated-guide/replay seam from the spec. The roadmap tracks deliverable slices rather than one task for every file.
+
+## V2 delivery — implemented locally
+
+All contracts were approved through Q128 on 2026-12-06. Work followed the agreed order:
+
+1. **Format 2 and spatial tools:** inclusive cuboid ranges, preflight budgets, bounded diagnostics, shared version-1 migration, optional origin marker, and clickable description coordinates. Contracts: [ranges](docs/specs/cuboid-ranges.md), [origin](docs/specs/build-origin.md), [references](docs/specs/coordinate-references.md).
+2. **Sharing and imports:** versioned MCG binary envelope, exact UTF-8/gzip transport, selectable share links, explicit long-link copying, filename rules, protected staged imports, and consent-based HTTPS loading. Compilation and transport use cancellable workers. [Contract](docs/specs/url-sharing.md).
+3. **Reader tools:** independent placeholder choices with logical occupancy, concrete states/None/checker cubes, local persistence, and whole-guide peak/final resource totals. Contracts: [placeholders](docs/specs/placeholders.md), [resources](docs/specs/resources-summary.md).
+4. **Editor and instruction refinement:** current-text step badges, Editor menu commands, stale-source reveal guard, adjacent quantities/icons, and responsive Source/Placeholders docking. Contracts: [editor](docs/specs/step-number-hints.md), [rows](docs/specs/instruction-rows.md).
+5. **Tooling and verification:** portable format-2 AI skill, Rust-backed CLI/helper, shipped examples, Rust regressions, production WASM checks, transport/URL/filename checks, TypeScript, and static build. See [VERIFICATION.md](VERIFICATION.md) for evidence and outstanding real-browser checks.
+
+No commit or push is authorized by implementation approval. Rendered review and actual browser interaction checks remain outstanding because the computer-use browser host is unavailable.

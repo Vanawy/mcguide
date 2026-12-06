@@ -14,7 +14,7 @@ A local-first Minecraft Java build-guide viewer and text editor. Guides use expl
 
 AI tools generated substantial portions of the implementation, tests, and documentation under human direction. The selected [0rwx](https://0rwx.com/) level describes human curation of AI-generated work rather than full human review of the generated code.
 
-The app's AI usage link opens the disclosure window, which is also shown on first opening. Continuing remembers the notice on that browser; an updated notice is shown again. The window links to the framework. Guide files and game assets stay local, and the app does not call an AI service.
+The app's AI usage link opens the disclosure window, which is also shown on first opening. Continuing remembers the notice on that browser; an updated notice is shown again. The window links to the framework. Local guide files and game assets are processed on your device, and the app does not call an AI service. Optional Open URL contacts the displayed host only after you choose Load; shared links disclose their guide text to anyone holding the link.
 
 The product specification is [SPEC.md](SPEC.md). The [implementation roadmap](IMPLEMENTATION.md) records current progress.
 
@@ -32,7 +32,11 @@ Application state uses ECS components/resources and systems, not a hierarchy of 
 
 ## Format and AI authoring
 
+New guides use `mcguide 2`, with inclusive cuboid ranges, clickable description coordinates, and independent `placeholder:` materials. Optional `name:` suggests a filename. Reader substitutions stay local and never change the guide source.
+
 Read the [format reference](.agents/skills/mcguide/references/format.md) or start with the [example guide](.agents/skills/mcguide/assets/example.mcguide).
+
+The [bridge example](examples/bridge.mcguide) demonstrates ranges, temporary supports, coordinate targets, and two configurable materials.
 
 The portable [mcguide skill](.agents/skills/mcguide/SKILL.md) lives in this repository. Copy its whole directory into an agent's skill directory to retain the references and example. Within this repository, compatible agents can discover it directly.
 
@@ -52,7 +56,7 @@ The dev command builds Rust/WASM before starting Vite. Its default local address
 
 Choose **Game assets**, select your Java 26.3 client JAR, and optionally add resource-pack ZIPs. First selected overlay has highest priority. For a PrismLauncher install, the client JAR is normally under its shared `libraries/com/mojang/minecraft/26.3` directory rather than the instance's Minecraft folder.
 
-Use the step cards or Previous/Next to navigate. Click the orientation gizmo to snap to a flat view. **Slices** exposes independent axis ranges; **Highlight changes** shows additions and exact removed-state ghosts. Source editing is text-only; Ctrl+Space opens autocomplete, and Fold/Unfold collapses explicit step bodies.
+Use the step cards or Previous/Next to navigate. Click the orientation gizmo to snap to a flat view. **Slices** exposes independent axis ranges; **Highlight changes** shows additions and exact removed-state ghosts. Source editing is text-only; Ctrl+Space opens autocomplete. The **Editor** menu exposes history, search, Go to line, folding, and display-only step numbers. **O** toggles the origin marker; **Alt+4** opens Placeholders. **Resources** lists peak requirements with temporary blocks or final-build counts. Counts describe block cells, not inventory/crafting amounts.
 
 ## Validate and inspect guides
 
@@ -60,7 +64,10 @@ Use the step cards or Previous/Next to navigate. Click the orientation gizmo to 
 cargo run -p mcguide-cli -- validate .agents/skills/mcguide/assets/example.mcguide
 cargo run -p mcguide-cli -- validate path/to/build.mcguide --json
 cargo run -p mcguide-cli -- snapshot path/to/build.mcguide 3
+cargo run -p mcguide-cli -- migrate old.mcguide > migrated.mcguide
 ```
+
+Migration validates version 1 before conversion, preserves literal prose, emits LF source to stdout, and leaves the input untouched. Valid older local files/recovered drafts migrate in memory with notice; saving remains explicit. The default expansion budget is 100,000 raw visits across all steps. `requested-budget:` requests review; only an explicit approved `--budget N` or browser Raise limit increases it for that guide/session.
 
 CLI step numbers are one-based. Validation exits 0 for valid guides (including warnings), 1 for invalid guides, and 2 for usage/I/O failures. JSON validation reports stay compact; `snapshot` intentionally emits the selected world and changes. The skill's `scripts/validate.py` helper uses this same validator and resolves input paths before changing working directories.
 
@@ -70,6 +77,8 @@ CLI step numbers are one-based. Validation exits 0 for valid guides (including w
 cargo test --workspace --locked
 npm --prefix web run build
 npm --prefix web run test:wasm
+npm --prefix web run test:v2
+npm --prefix web run test:workers
 ```
 
 The build produces a static distribution in `web/dist`; serve it over HTTP(S). It bundles JavaScript, WASM, and the renderer's supplemental pack, so loading the app does not require fetching assets from a third-party CDN. Local game JARs and guide files are read through browser file APIs. In-place saving is used when available; other browsers download a copy.
@@ -77,6 +86,12 @@ The build produces a static distribution in `web/dist`; serve it over HTTP(S). I
 For reproducible CPU/state measurements, run `cargo run --release -p mcguide-engine --example measure`. Rendering performance still depends on the build, resource pack, browser, and GPU. See [VERIFICATION.md](VERIFICATION.md) for what has actually been checked.
 
 Game assets are user-selected local files. They are not committed or redistributed with the application.
+
+## Share and load guides
+
+**File → Copy share link** validates the current source, prepares an embedded snapshot, and displays its complete URL. URLs above 8,000 characters offer an explicit long-link copy; downloading `.mcguide` is recommended for compatibility. Source, comments, and formatting are preserved; Minecraft assets and reader choices are excluded. The app must be hosted somewhere recipients can reach. Encoding is not encryption, and edits do not update previously shared links.
+
+**File → Open URL…** accepts a direct public HTTPS text URL, shows its host, and waits for Load. The host must allow browser CORS access; redirects and obvious local/private destinations are rejected. This reduces local targeting but does not guarantee DNS isolation. Remote downloads and embedded decoding have Cancel and no application byte/time caps; guide expansion still requires budget approval. Imports protect unsaved work and only replace the active guide after successful validation/acceptance.
 
 ## Follow-up
 

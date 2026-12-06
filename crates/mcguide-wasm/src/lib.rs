@@ -13,7 +13,12 @@ fn value(data: &impl Serialize) -> Result<JsValue, JsValue> {
 /// Invalid source leaves the last valid ECS world untouched.
 #[wasm_bindgen]
 pub fn load_source(source: &str) -> Result<JsValue, JsValue> {
-    let result = mcguide_core::compile(source);
+    load_with_budget(source, mcguide_core::DEFAULT_BUDGET as f64)
+}
+
+#[wasm_bindgen]
+pub fn load_with_budget(source: &str, budget: f64) -> Result<JsValue, JsValue> {
+    let result = mcguide_core::compile_with_budget(source, checked_budget(budget)?);
     if let Some(guide) = &result.guide {
         STATE.with(|state| {
             let mut world = create_world(guide.clone());
@@ -22,6 +27,69 @@ pub fn load_source(source: &str) -> Result<JsValue, JsValue> {
         });
     }
     value(&result)
+}
+
+fn checked_budget(budget: f64) -> Result<u64, JsValue> {
+    if budget.is_finite()
+        && budget >= 1.0
+        && budget.fract() == 0.0
+        && budget <= 9_007_199_254_740_991.0
+    {
+        Ok(budget as u64)
+    } else {
+        Err(JsValue::from_str("Budget must be a positive safe integer."))
+    }
+}
+
+#[wasm_bindgen]
+pub fn migrate_source(source: &str, budget: f64) -> Result<JsValue, JsValue> {
+    value(&mcguide_core::migrate(source, checked_budget(budget)?))
+}
+
+#[wasm_bindgen]
+pub fn migrate_and_load(source: &str, budget: f64) -> Result<JsValue, JsValue> {
+    let result = mcguide_core::migrate(source, checked_budget(budget)?);
+    if let Some(guide) = result
+        .source
+        .as_ref()
+        .and(result.compilation.guide.as_ref())
+    {
+        STATE.with(|state| {
+            let mut world = create_world(guide.clone());
+            let _ = select(&mut world, 0);
+            *state.borrow_mut() = Some(world);
+        });
+    }
+    value(&result)
+}
+
+#[wasm_bindgen]
+pub fn normalize_block(state: JsValue) -> Result<JsValue, JsValue> {
+    let state: mcguide_core::BlockState =
+        serde_wasm_bindgen::from_value(state).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    mcguide_core::registry()
+        .validate(&state)
+        .map_err(|e| JsValue::from_str(&e))?;
+    value(&mcguide_core::registry().normalize(&state))
+}
+
+#[wasm_bindgen]
+pub fn resource_counts(choices: JsValue, include_temporary: bool) -> Result<JsValue, JsValue> {
+    let choices: mcguide_core::ReaderChoices =
+        serde_wasm_bindgen::from_value(choices).map_err(|e| JsValue::from_str(&e.to_string()))?;
+    STATE.with(|state| {
+        let borrow = state.borrow();
+        let world = borrow
+            .as_ref()
+            .ok_or_else(|| JsValue::from_str("No valid guide is loaded."))?;
+        let report = mcguide_core::resource_summary(
+            &world.resource::<mcguide_engine::Guide>().0,
+            &choices,
+            include_temporary,
+        )
+        .map_err(|e| JsValue::from_str(&e))?;
+        value(&report)
+    })
 }
 
 #[wasm_bindgen]

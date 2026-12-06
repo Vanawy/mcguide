@@ -1,4 +1,4 @@
-import { EditorState } from "@codemirror/state";
+import { EditorState, StateEffect, StateField } from "@codemirror/state";
 import {
   EditorView,
   lineNumbers,
@@ -6,9 +6,25 @@ import {
   highlightActiveLineGutter,
   keymap,
   drawSelection,
+  Decoration,
+  WidgetType,
+  type DecorationSet,
 } from "@codemirror/view";
-import { history, defaultKeymap, historyKeymap } from "@codemirror/commands";
-import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
+import {
+  history,
+  defaultKeymap,
+  historyKeymap,
+  undo,
+  redo,
+  undoDepth,
+  redoDepth,
+} from "@codemirror/commands";
+import {
+  searchKeymap,
+  highlightSelectionMatches,
+  openSearchPanel,
+  gotoLine,
+} from "@codemirror/search";
 import {
   StreamLanguage,
   syntaxHighlighting,
@@ -25,6 +41,7 @@ import {
   completionKeymap,
   type Completion,
   type CompletionContext,
+  snippetCompletion,
 } from "@codemirror/autocomplete";
 import { setDiagnostics } from "@codemirror/lint";
 import type { Core } from "./core";
@@ -35,6 +52,25 @@ interface MaterialCompletion extends Completion {
   material?: CatalogEntry;
 }
 
+// CodeMirror's widget adapter is display-only; application state remains data.
+class StepBadge extends WidgetType {
+  constructor(readonly number: number) {
+    super();
+  }
+  eq(other: StepBadge) {
+    return this.number === other.number;
+  }
+  toDOM() {
+    const badge = document.createElement("span");
+    badge.className = "cm-step-badge";
+    badge.textContent = `#step${this.number}`;
+    badge.setAttribute("aria-label", `Inferred step ${this.number}`);
+    badge.title = `Inferred step ${this.number} — editor annotation`;
+    badge.contentEditable = "false";
+    return badge;
+  }
+}
+
 export function createEditor(
   parent: HTMLElement,
   source: string,
@@ -42,6 +78,37 @@ export function createEditor(
   assets: Assets,
   onChange: (source: string) => void,
 ) {
+  let badgesVisible = true;
+  const badgeRefresh = StateEffect.define<null>();
+  function badges(state: EditorState) {
+    const decorations = [];
+    let offset = 0,
+      number = 0;
+    for (const line of state.doc.iterLines()) {
+      if (line.trim() === "begin") {
+        number++;
+        if (badgesVisible)
+          decorations.push(
+            Decoration.widget({
+              widget: new StepBadge(number),
+              side: -1,
+            }).range(offset + line.indexOf("begin") + 5),
+          );
+      }
+      offset += line.length + 1;
+    }
+    return Decoration.set(decorations);
+  }
+  const badgeField = StateField.define<DecorationSet>({
+    create: badges,
+    update(value, transaction) {
+      return transaction.docChanged ||
+        transaction.effects.some((e) => e.is(badgeRefresh))
+        ? badges(transaction.state)
+        : value;
+    },
+    provide: (field) => EditorView.decorations.from(field),
+  });
   const blocks = core.catalog.filter((entry) => entry.kind === "block");
   const references = [
     ...new Map(
@@ -51,6 +118,21 @@ export function createEditor(
     ).values(),
   ];
   const propertyCache = new Map<string, Record<string, string[]>>();
+  const foldedLabels = new Set<{ button: HTMLButtonElement; title: string }>();
+  function placeholderEntries(): CatalogEntry[] {
+    const ids = new Set(
+      [
+        ...view.state.doc
+          .toString()
+          .matchAll(/^\s*[+-]\s+(placeholder:[a-z0-9_.\/-]+)/gm),
+      ].map((m) => m[1]),
+    );
+    return [...ids].sort().map((id) => ({
+      id,
+      label: id.slice(12).replace(/[_/.-]+/g, " "),
+      kind: "placeholder",
+    }));
+  }
   function properties(id: string) {
     if (!propertyCache.has(id)) propertyCache.set(id, core.properties(id));
     return propertyCache.get(id)!;
@@ -106,7 +188,14 @@ export function createEditor(
     if (commandName)
       return {
         from: context.pos - commandName[1].length,
-        options: materials(blocks),
+        options: [
+          ...materials([...blocks, ...placeholderEntries()]),
+          snippetCompletion("placeholder:${name}", {
+            label: "placeholder:…",
+            type: "constant",
+            detail: "New reader-configurable block ID",
+          }),
+        ],
         validFor: /^[a-z0-9_:./-]*$/,
       };
     const reference = prefix.match(/\[([a-z0-9_:./-]*)$/);
@@ -115,14 +204,46 @@ export function createEditor(
         context.state.doc.sliceString(context.pos, context.pos + 1) === "]";
       return {
         from: context.pos - reference[1].length,
-        options: materials(references, !hasClosing),
+        options: materials(
+          [...references, ...placeholderEntries()],
+          !hasClosing,
+        ),
         validFor: /^[a-z0-9_:./-]*$/,
       };
+    }
+    if (prefix.endsWith("@")) {
+      let description = false;
+      for (let n = 1; n <= line.number; n++) {
+        const text = context.state.doc.line(n).text.trim();
+        if (text === "begin" || text === "end") description = false;
+        else if (text.startsWith("description:")) description = true;
+      }
+      if (description && !/^\s*[+-]/.test(line.text))
+        return {
+          from: context.pos - 1,
+          options: [
+            snippetCompletion("@${x},${y},${z}", {
+              label: "@x,y,z",
+              detail: "Coordinate reference",
+            }),
+            snippetCompletion("@${x},${y},${z}..${x2},${y2},${z2}", {
+              label: "@x,y,z..x,y,z",
+              detail: "Region reference",
+            }),
+          ],
+        };
     }
     if (context.explicit)
       return {
         from: context.pos,
-        options: ["begin", "end", "title:", "description:"].map((label) => ({
+        options: [
+          "begin",
+          "end",
+          "title:",
+          "description:",
+          "name:",
+          "requested-budget:",
+        ].map((label) => ({
           label,
           type: "keyword",
         })),
@@ -133,9 +254,13 @@ export function createEditor(
     token(stream) {
       if (stream.sol() && stream.match(/^\s*#.*/)) return "comment";
       if (stream.match(/\b(begin|end)\b/)) return "keyword";
-      if (stream.match(/\b(mcguide|minecraft|title|description)\b/))
+      if (
+        stream.match(
+          /\b(mcguide|minecraft|title|description|name|requested-budget)\b/,
+        )
+      )
         return "propertyName";
-      if (stream.match(/[+@-]/)) return "operator";
+      if (stream.match(/\.\.|[+@-]/)) return "operator";
       if (stream.match(/\[[^\]]*\]/)) return "atom";
       if (stream.match(/\b\d+\b/)) return "number";
       stream.next();
@@ -163,6 +288,7 @@ export function createEditor(
         highlightActiveLineGutter(),
         drawSelection(),
         history(),
+        badgeField,
         language,
         syntaxHighlighting(defaultHighlightStyle),
         highlightActiveLine(),
@@ -181,6 +307,7 @@ export function createEditor(
             const button = document.createElement("button");
             button.className = "cm-foldPlaceholder";
             assets.text(button, core.text(String(title)));
+            foldedLabels.add({ button, title: String(title) });
             button.title = "Unfold step";
             button.addEventListener("click", onclick);
             return button;
@@ -274,6 +401,33 @@ export function createEditor(
   let muted = false;
   return {
     view,
+    refreshReferences() {
+      for (const entry of foldedLabels) {
+        if (!entry.button.isConnected) foldedLabels.delete(entry);
+        else assets.text(entry.button, core.text(entry.title));
+      }
+    },
+    stepNumbers(visible: boolean) {
+      badgesVisible = visible;
+      view.dispatch({ effects: badgeRefresh.of(null) });
+    },
+    command(name: "undo" | "redo" | "find" | "line" | "fold" | "unfold") {
+      view.focus();
+      ({
+        undo,
+        redo,
+        find: openSearchPanel,
+        line: gotoLine,
+        fold: foldAll,
+        unfold: unfoldAll,
+      })[name](view);
+    },
+    history() {
+      return {
+        undo: undoDepth(view.state) > 0,
+        redo: redoDepth(view.state) > 0,
+      };
+    },
     source: () => view.state.doc.toString(),
     replace(text: string) {
       muted = true;
@@ -299,7 +453,13 @@ export function createEditor(
             const from = Math.min(line.to, line.from + offset);
             return {
               from,
-              to: Math.min(line.to, from + item.span.length),
+              to: Math.min(
+                line.to,
+                from +
+                  [...line.text.slice(offset)]
+                    .slice(0, item.span.length)
+                    .join("").length,
+              ),
               severity: item.severity,
               message: item.message,
             };

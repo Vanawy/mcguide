@@ -49,8 +49,10 @@ export function setupApplicationMenus(root: HTMLElement) {
       }
     });
     entry.popup.addEventListener("click", (event) => {
-      if ((event.target as HTMLElement).closest('button[role^="menuitem"]'))
-        close(true);
+      const item = (event.target as HTMLElement).closest<HTMLButtonElement>(
+        'button[role^="menuitem"]',
+      );
+      if (item) close(!item.hasAttribute("data-editor-action"));
     });
   }
   root.addEventListener("keydown", (event) => {

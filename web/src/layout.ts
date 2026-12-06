@@ -1,6 +1,7 @@
 import aiXIcon from "./assets/ai-x-light.svg";
+import { enhanceLayout } from "./v2-layout";
 
-export const layout = `
+export const layout = enhanceLayout(`
 <header class="app-header">
   <div class="brand"><a class="brand-name" href="#" aria-label=".mcguide home">.mcguide</a><span class="brand-divider" aria-hidden="true"></span><a id="ai-disclosure-link" class="ai-disclosure-link" href="#ai-disclosure" aria-haspopup="dialog" aria-controls="ai-disclosure" aria-label="AI:X — AI made. Open AI usage disclosure" title="AI:X · AI usage disclosure"><img class="ai-disclosure-icon" src="${aiXIcon}" alt=""></a></div>
   <div class="document-bar">
@@ -33,4 +34,4 @@ export const layout = `
 </main>
 <dialog id="assets-dialog" class="assets-dialog"><form id="assets-form"><div class="dialog-heading"><div><h2>Bring your Minecraft.</h2></div><button id="close-assets" type="button" class="quiet" aria-label="Close asset settings">Close</button></div><p>Models, textures, and icons come from your Java 26.3 client JAR. Files are read in your browser and never uploaded.</p><label class="file-label">Base game · required<input id="base-file" type="file" accept=".jar,.zip"><span id="base-name">Choose the 26.3 client JAR from your Minecraft versions folder.</span></label><label class="file-label">Resource packs · optional<input id="pack-files" type="file" accept=".zip" multiple><span id="pack-names">Ordinary Java packs. First selected pack has highest priority.</span></label><label class="remember-label"><input id="remember-assets" type="checkbox" checked> Remember assets on this device</label><p id="asset-status" class="asset-status" role="status"></p><div class="dialog-footer"><button id="forget-assets" type="button" class="quiet">Forget saved assets</button><button id="apply-assets" type="submit" class="accent">Load assets</button></div></form></dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-`;
+`);

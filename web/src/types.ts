@@ -10,6 +10,7 @@ export interface PlacedBlock {
 }
 export type TextToken =
   | { type: "text"; text: string }
+  | { type: "coordinate"; label: string; min: Position; max: Position }
   | {
       type: "reference";
       id: string;
@@ -28,6 +29,9 @@ export interface Step {
   removed: PlacedBlock[];
 }
 export interface Guide {
+  version: number;
+  name: string | null;
+  placeholders: string[];
   title: string;
   title_tokens: TextToken[];
   minecraft: string;
@@ -44,6 +48,25 @@ export interface Diagnostic {
 export interface Compilation {
   guide: Guide | null;
   diagnostics: Diagnostic[];
+  version: number | null;
+  name: string | null;
+  requested_budget: string | null;
+  operations: string;
+}
+export type ReaderChoice =
+  | { kind: "unassigned" }
+  | { kind: "none" }
+  | { kind: "block"; state: BlockState };
+export type ReaderChoices = Record<string, ReaderChoice>;
+export interface ResourceSummary {
+  rows: { id: string; label: string; quantity: number; unassigned: boolean }[];
+  incomplete: boolean;
+}
+export interface PreparedGuide {
+  source: string | null;
+  compilation: Compilation;
+  changed: boolean;
+  notices: string[];
 }
 export interface MaterialChange {
   operation: "add" | "remove";
@@ -61,7 +84,7 @@ export interface Snapshot {
 export interface CatalogEntry {
   id: string;
   label: string;
-  kind: "item" | "block";
+  kind: "item" | "block" | "placeholder";
 }
 export type SliceRanges = [
   [number, number] | null,

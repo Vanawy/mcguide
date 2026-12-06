@@ -201,7 +201,7 @@ Prefer sentence case and normal tracking for panel labels. The desktop guide hea
 
 ## Layout
 
-A fixed-height header sits above the workspace. The default grid has a 244px step rail, a flexible viewport with a 340px minimum, and a 390px source pane. Hiding source releases its column. The desktop header is 60px tall and combines File, View, and Assets menus, the filename, projection buttons, Frame build, and the highlight toggle. There is no separate viewport toolbar. The source panel heading is 49px tall. The step rail opens directly with the guide title, then one metadata row containing the step-count badge and change count. There is no separate Build sequence heading. The target Java version sits beside the filename.
+A fixed-height header sits above the workspace. The default grid has a 244px step rail, a flexible viewport with a 340px minimum, and a 390px source pane. Hiding source releases its column. The desktop header is 60px tall and combines File, Editor, View, and Assets menus, the filename, projection buttons, Frame build, and the highlight toggle. There is no separate viewport toolbar. The source panel heading is 49px tall. The step rail opens directly with the guide title, then one metadata row containing the step-count badge and change count. There is no separate Build sequence heading. The target Java version sits beside the filename.
 
 At widths of at least 1650px, the rail and source pane expand to 270px and 450px. At 1250px or below, they use 210px and 340px. At 1000px or below, the rail is 190px, source becomes a fixed overlay, and the header uses two rows within 104px. At 650px or below, header groups stack within 184px; steps become a 190px horizontal strip below the viewport, with 155px cards. The narrow workspace retains a 740px minimum height and may scroll on short screens.
 
@@ -234,7 +234,7 @@ Slice number fields use a subtle surface, a strong border, a small radius, and 7
 
 ### Cards and navigation
 
-Step cards combine a neutral thumbnail canvas, title, change counts, and a small step number. Selection adds a green border and tint, including a stronger thumbnail tint. The narrow layout scrolls cards horizontally. Previous/next navigation shares the instructions header with a single step count and a hollow 24px progress ring. The ring uses a 3px forest-green stroke and a pale-green track; its stroke-dashoffset transition lasts 0.2s. The header remains `.mcguide | AI:X`; the official light SVG opens the same disclosure dialog. File, View, and Assets menus sit next to the current filename, without a redundant workspace label. View contains checked items for Slices, Instructions, and Source, with Alt+1, Alt+2, and Alt+3 shown beside them. These pane shortcuts also work during source editing and are ignored while a dialog is open. Projection, Frame build, and Highlight changes share the same top bar. The menus provide keyboard navigation, focus restoration, and outside-click dismissal. Projection uses adjacent Persp / Ortho buttons with a clear selected state, full names in tooltips and accessible labels, and synchronization after gizmo clicks. Highlight changes shows an `H` keycap; the shortcut is inactive while editing, in menus, or in dialogs.
+Step cards combine a neutral thumbnail canvas, title, change counts, and a small step number. Selection adds a green border and tint, including a stronger thumbnail tint. The narrow layout scrolls cards horizontally. Previous/next navigation shares the instructions header with a single step count and a hollow 24px progress ring. The ring uses a 3px forest-green stroke and a pale-green track; its stroke-dashoffset transition lasts 0.2s. The header remains `.mcguide | AI:X`; the official light SVG opens the same disclosure dialog. File, Editor, View, and Assets menus sit next to the current filename, without a redundant workspace label. View contains checked items for Slices, Instructions, and Source, with Alt+1, Alt+2, and Alt+3 shown beside them. These pane shortcuts also work during source editing and are ignored while a modal dialog is open. Projection, Frame build, and Highlight changes share the same top bar. The menus provide keyboard navigation, focus restoration, and outside-click dismissal. Projection uses adjacent Persp / Ortho buttons with a clear selected state, full names in tooltips and accessible labels, and synchronization after gizmo clicks. Highlight changes shows an `H` keycap; the shortcut is inactive while editing, in menus, or in dialogs.
 
 ### Docked instructions and slices
 
@@ -257,3 +257,14 @@ CodeMirror uses the same neutral surfaces and selection palette as the app, whil
 - **Don't** add generated brand artwork or a new logo in place of the text wordmark.
 - **Don't** introduce new font dependencies for the operating UI.
 - **Don't** claim rendered visual verification from source checks alone.
+
+
+## V2 reader and editor controls
+
+Source and Placeholders share a docked right column; at narrow widths that column overlays the workspace with explicit Close controls. Alt+4 toggles Placeholders. Preserve open property sections and focused controls when reader choices refresh. Independent IDs retain readable names and full IDs; unassigned uses a checker pattern, None is explicit text, and chosen material icons follow their names.
+
+Instruction/resource quantities sit immediately after the name and icon rather than at the far edge. Coordinate actions use an amber crosshair/button and a separate Frame reference action; origin uses a blue wire cell and `0,0,0` label. Both dim outside slices and stay separate from ordinary build framing/thumbnails.
+
+Editor owns history, search, Go to line, folding, and a checked Step numbers preference. Inferred `#stepN` badges use a small bordered neutral label after `begin`; source/copy/history remain text-only. Command actions keep focus in the editor or their search/line controls.
+
+Long-running import/share work uses a nonmodal progress surface with Cancel so the active workspace remains usable. Validation errors, budget review, and unsaved replacement decisions use modal review with read-only candidate inspection. Shared URLs always remain selectable, with explicit long-link copying and download alternatives. New dialog labels and keyboard focus require real-browser review; source checks alone do not verify them.

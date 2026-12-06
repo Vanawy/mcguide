@@ -9,8 +9,10 @@
     "dev": "vite --host 127.0.0.1",
     "check": "tsc --noEmit",
     "test:wasm": "node scripts/check-wasm.mjs",
+    "test:v2": "node --experimental-strip-types scripts/check-v2.mjs",
     "build": "npm run wasm && npm run check && vite build",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview --host 127.0.0.1",
+    "test:workers": "node scripts/check-workers.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.0",

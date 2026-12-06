@@ -8,6 +8,13 @@ import {
   type SceneHandle,
 } from "block-model-renderer";
 import type { Snapshot, SliceRanges, PlacedBlock } from "./types";
+import {
+  cellBounds,
+  placeholderScene,
+  spatialHelpers,
+  type RegionTarget,
+} from "./spatial";
+import { isPlaceholder } from "./substitutions";
 
 const inSlice = (block: PlacedBlock, ranges: SliceRanges) =>
   block.pos.every(
@@ -58,6 +65,8 @@ export function createViewport(
   scene.add(grid);
   const content = new THREE.Group();
   scene.add(content);
+  const spatial = spatialHelpers(scene, host);
+  let synthetic: ReturnType<typeof placeholderScene>[] = [];
   const gizmoHost = document.createElement("div");
   gizmoHost.className = "orientation-gizmo";
   gizmoHost.title = "Click an axis for a flat cardinal view";
@@ -122,9 +131,9 @@ export function createViewport(
     helper.center.copy(controls.target);
     helper.handleClick(event);
   });
-  function frame() {
-    const center = bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3());
+  function frame(box = bounds) {
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
     const radius = Math.max(2, size.length() / 2);
     const direction = camera.position.clone().sub(controls.target).normalize();
     if (!direction.lengthSq()) direction.set(1, 0.8, 1).normalize();
@@ -138,6 +147,11 @@ export function createViewport(
       );
     orthoHeight = radius * 2.5;
     orthographic.zoom = 1;
+    for (const c of [perspective, orthographic]) {
+      c.far = Math.max(100000, radius * 20);
+      c.near = Math.max(0.01, radius / 100000);
+      c.updateProjectionMatrix();
+    }
     resize();
     controls.update();
   }
@@ -145,10 +159,12 @@ export function createViewport(
     generation++;
     for (const handle of handles) handle.dispose();
     handles = [];
+    synthetic.forEach((h) => h.dispose());
+    synthetic = [];
   }
 
   async function show(
-    assets: PreparedAssets,
+    assets: PreparedAssets | null,
     snapshot: Snapshot,
     ranges: SliceRanges,
     highlight: boolean,
@@ -158,18 +174,28 @@ export function createViewport(
     const canceled = () => ticket !== generation;
     report("Building preview…");
     const next: SceneHandle[] = [];
+    const helpers: ReturnType<typeof placeholderScene>[] = [];
     try {
-      const base = await createScene(
-        assets,
-        sceneBlocks(snapshot.blocks.filter((block) => inSlice(block, ranges))),
-        {
-          lighting: "item",
-          animate: false,
-          optimize: true,
-          technical: true,
-          shouldCancel: canceled,
-        },
+      const visibleBlocks = snapshot.blocks.filter((block) =>
+        inSlice(block, ranges),
       );
+      const unassigned = visibleBlocks.filter((b) => isPlaceholder(b.state.id));
+      if (unassigned.length) helpers.push(placeholderScene(unassigned));
+      const base = assets
+        ? await createScene(
+            assets,
+            sceneBlocks(
+              visibleBlocks.filter((b) => !isPlaceholder(b.state.id)),
+            ),
+            {
+              lighting: "item",
+              animate: false,
+              optimize: true,
+              technical: true,
+              shouldCancel: canceled,
+            },
+          )
+        : null;
       if (base) next.push(base);
       if (highlight && !canceled()) {
         for (const [blocks, color, removed] of [
@@ -178,16 +204,23 @@ export function createViewport(
         ] as const) {
           const visible = blocks.filter((block) => inSlice(block, ranges));
           if (!visible.length) continue;
-          const overlay = await createScene(
-            assets,
-            sceneBlocks(visible, true),
-            {
-              lighting: "off",
-              animate: false,
-              optimize: true,
-              shouldCancel: canceled,
-            },
-          );
+          const markers = visible.filter((b) => isPlaceholder(b.state.id));
+          if (markers.length) helpers.push(placeholderScene(markers, color));
+          const overlay = assets
+            ? await createScene(
+                assets,
+                sceneBlocks(
+                  visible.filter((b) => !isPlaceholder(b.state.id)),
+                  true,
+                ),
+                {
+                  lighting: "off",
+                  animate: false,
+                  optimize: true,
+                  shouldCancel: canceled,
+                },
+              )
+            : null;
           if (!overlay) continue;
           overlay.group.traverse((object) => {
             if (!(object instanceof THREE.Mesh)) return;
@@ -210,26 +243,31 @@ export function createViewport(
       }
       if (canceled()) {
         next.forEach((handle) => handle.dispose());
+        helpers.forEach((h) => h.dispose());
         return;
       }
       for (const handle of handles) handle.dispose();
+      synthetic.forEach((h) => h.dispose());
+      synthetic = helpers;
       handles = next;
       for (const handle of handles) {
         handle.group.scale.setScalar(1 / 16);
         content.add(handle.group);
       }
+      for (const h of synthetic) content.add(h.group);
       content.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(content);
-      if (!box.isEmpty()) {
-        bounds = box;
-        grid.position.y = box.min.y - 0.015;
-      }
+      const box = new THREE.Box3();
+      for (const block of visibleBlocks)
+        box.union(cellBounds({ min: block.pos, max: block.pos }));
+      bounds = box.isEmpty()
+        ? cellBounds({ min: [-1, 0, -1], max: [1, 1, 1] })
+        : box;
+      grid.position.y = bounds.min.y - 0.015;
       if (frameAfter) frame();
-      report(
-        `${snapshot.blocks.length.toLocaleString()} blocks · ${snapshot.added.length} added · ${snapshot.removed.length} removed`,
-      );
+      report(`${snapshot.blocks.length.toLocaleString()} blocks`);
     } catch (error) {
       next.forEach((handle) => handle.dispose());
+      helpers.forEach((h) => h.dispose());
       if (!canceled())
         report(
           `Preview error: ${error instanceof Error ? error.message : String(error)}`,
@@ -245,6 +283,7 @@ export function createViewport(
     } else controls.update();
     for (const handle of handles) handle.sortTranslucent(camera);
     renderer.render(scene, camera);
+    spatial.update(camera);
     helper.center.copy(controls.target);
     helper.render(gizmoRenderer);
   });
@@ -252,6 +291,11 @@ export function createViewport(
   return {
     show,
     frame,
+    frameRegion(target: RegionTarget) {
+      frame(cellBounds(target));
+    },
+    origin: spatial.origin,
+    reference: spatial.reference,
     clear,
     switchProjection,
     get orthographic() {
@@ -259,6 +303,7 @@ export function createViewport(
     },
     dispose() {
       clear();
+      spatial.dispose();
       observer.disconnect();
       renderer.setAnimationLoop(null);
       controls.dispose();
@@ -282,24 +327,39 @@ export function createThumbnailRenderer() {
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-5, 5, 3, -3, 0.1, 100000);
   return async function thumbnail(
-    assets: PreparedAssets,
+    assets: PreparedAssets | null,
     snapshot: Snapshot,
     canceled: () => boolean,
   ) {
-    const handle = await createScene(assets, sceneBlocks(snapshot.blocks), {
-      lighting: "item",
-      animate: false,
-      optimize: true,
-      technical: true,
-      shouldCancel: canceled,
-    });
-    if (!handle) return null;
+    const markers = placeholderScene(
+      snapshot.blocks.filter((b) => isPlaceholder(b.state.id)),
+    );
+    let handle: SceneHandle | null = null;
     try {
+      handle = assets
+        ? await createScene(
+            assets,
+            sceneBlocks(
+              snapshot.blocks.filter((b) => !isPlaceholder(b.state.id)),
+            ),
+            {
+              lighting: "item",
+              animate: false,
+              optimize: true,
+              technical: true,
+              shouldCancel: canceled,
+            },
+          )
+        : null;
       if (canceled()) return null;
-      handle.group.scale.setScalar(1 / 16);
-      scene.add(handle.group);
+      handle?.group.scale.setScalar(1 / 16);
+      if (handle) scene.add(handle.group);
+      scene.add(markers.group);
       scene.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(handle.group);
+      const box = new THREE.Box3();
+      if (handle) box.union(new THREE.Box3().setFromObject(handle.group));
+      if (snapshot.blocks.some((b) => isPlaceholder(b.state.id)))
+        box.union(new THREE.Box3().setFromObject(markers.group));
       const center = box.isEmpty()
         ? new THREE.Vector3()
         : box.getCenter(new THREE.Vector3());
@@ -319,11 +379,12 @@ export function createThumbnailRenderer() {
       camera.right = (camera.top * 240) / 136;
       camera.left = -camera.right;
       camera.updateProjectionMatrix();
-      handle.sortTranslucent(camera);
+      handle?.sortTranslucent(camera);
       renderer.render(scene, camera);
       return renderer.domElement.toDataURL();
     } finally {
-      handle.dispose();
+      handle?.dispose();
+      markers.dispose();
     }
   };
 }

@@ -3,19 +3,31 @@ import exampleSource from "../../.agents/skills/mcguide/assets/example.mcguide?r
 import { layout } from "./layout";
 import { setupAiDisclosure } from "./ai-disclosure";
 import { setupApplicationMenus } from "./menus";
-import { initializeCore } from "./core";
+import { initializeCore, type CoreJob } from "./core";
+import { filenameSuggestion } from "./filenames";
+import { resolvedSnapshot } from "./substitutions";
+import { createReaderUI, type ReaderUI } from "./reader-ui";
+import { createGuideTransfers, type ImportIdentity } from "./guide-transfers";
+import { formatMajor } from "./sharing";
 import { createAssets } from "./assets";
 import { createEditor } from "./editor";
 import { createViewport, createThumbnailRenderer } from "./viewport";
 import {
-  openGuide,
   saveGuide,
   remember,
   recall,
   forget,
   type GuideHandle,
 } from "./storage";
-import type { Guide, Snapshot, SliceRanges, Diagnostic } from "./types";
+import type {
+  Guide,
+  Snapshot,
+  SliceRanges,
+  Diagnostic,
+  ReaderChoices,
+  PreparedGuide,
+  Compilation,
+} from "./types";
 
 const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const found = document.getElementById(id);
@@ -24,7 +36,9 @@ const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
 };
 element("app").innerHTML = layout;
 setupApplicationMenus(element("application-menus"));
-void setupAiDisclosure(element<HTMLAnchorElement>("ai-disclosure-link"));
+const disclosureReady = setupAiDisclosure(
+  element<HTMLAnchorElement>("ai-disclosure-link"),
+);
 
 interface Preferences {
   ranges: SliceRanges;
@@ -33,6 +47,9 @@ interface Preferences {
   sourceHidden: boolean;
   logCollapsed: boolean;
   orthographic: boolean;
+  originOn: boolean;
+  placeholdersOpen: boolean;
+  stepNumbers: boolean;
 }
 
 async function start() {
@@ -55,18 +72,29 @@ async function start() {
     step: number;
     filename: string;
     savedSource: string;
+    choices?: ReaderChoices;
   }>("draft").catch(() => undefined);
   const preferences = await recall<Preferences>("preferences").catch(
     () => undefined,
   );
-  let source = saved?.source ?? exampleSource;
-  let lastValid = saved?.lastValid ?? exampleSource;
+  let source = (saved?.source ?? exampleSource).replace(/\r\n/g, "\n");
+  let lastValid = (saved?.lastValid ?? exampleSource).replace(/\r\n/g, "\n");
   let savedSource = saved?.savedSource ?? source;
   let filename = saved?.filename ?? "example.mcguide";
   let handle: GuideHandle | undefined;
   let guide: Guide | null = null;
   let selected = saved?.step ?? 0;
+  let navigationTarget = selected;
   let snapshot: Snapshot | null = null;
+  let choices: ReaderChoices = saved?.choices ?? {};
+  let approvedBudget = 100000,
+    sourceRevision = 0,
+    validationRevision = 0,
+    selectionEpoch = 0;
+  let validationPending = true;
+  let validationJob: CoreJob | undefined;
+  let reader: ReaderUI | undefined;
+  let transfers: ReturnType<typeof createGuideTransfers> | undefined;
   let ranges: SliceRanges = preferences?.ranges ?? [null, null, null];
   let axis = preferences?.axis ?? 1;
   let limits: [[number, number], [number, number], [number, number]] = [
@@ -91,7 +119,11 @@ async function start() {
   const thumbnailObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting || !assets.current) continue;
+        if (
+          !entry.isIntersecting ||
+          (!assets.current && !guide?.placeholders.length)
+        )
+          continue;
         const image = entry.target as HTMLImageElement;
         thumbnailObserver.unobserve(image);
         thumbnailQueue.push({
@@ -114,6 +146,7 @@ async function start() {
     }, 5500);
   }
   function reportError(error: unknown) {
+    if (error instanceof DOMException && error.name === "AbortError") return;
     toast(error instanceof Error ? error.message : String(error));
   }
   function updateFile() {
@@ -128,6 +161,7 @@ async function start() {
       step: selected,
       filename,
       savedSource,
+      choices,
     }).catch(() => {
       /* Editing stays usable when browser storage is unavailable. */
     });
@@ -144,11 +178,29 @@ async function start() {
           .classList.contains("source-hidden"),
         logCollapsed: element("log-body").hidden,
         orthographic: viewport.orthographic,
+        originOn: reader?.originOn ?? preferences?.originOn ?? false,
+        placeholdersOpen:
+          reader?.placeholdersOpen ?? preferences?.placeholdersOpen ?? false,
+        stepNumbers:
+          element("step-numbers").getAttribute("aria-checked") !== "false",
       };
       void remember("preferences", settings).catch(() => undefined);
     }, 200);
   }
   function showDiagnostics(items: Diagnostic[], valid: boolean) {
+    const warning = filenameSuggestion(source, filename).warning;
+    if (warning)
+      items = [
+        ...items,
+        {
+          severity: "warning",
+          code: "filename-suggestion",
+          message: warning,
+          span: { line: 1, column: 1, length: 1 },
+          step: null,
+          position: null,
+        },
+      ];
     editor.diagnostics(items);
     const errors = items.filter((item) => item.severity === "error").length;
     const warnings = items.length - errors;
@@ -170,6 +222,23 @@ async function start() {
       element("diagnostics").textContent =
         "All steps validated against Java 26.3. Ctrl+Space for suggestions.";
     element("stale").hidden = valid;
+    element("stale").textContent =
+      "Source has errors. Showing the last valid guide.";
+    element("raise-current").hidden = !items.some(
+      (d) => d.code === "operation-budget",
+    );
+    try {
+      element("format-version").textContent = `MCGUIDE ${formatMajor(source)}`;
+    } catch {
+      element("format-version").textContent = "MCGUIDE ?";
+    }
+    reader?.refresh();
+    if (!guide) {
+      element("guide-title").textContent = "No validated guide";
+      element("current-step").textContent = "No validated steps";
+      element<HTMLButtonElement>("previous").disabled =
+        element<HTMLButtonElement>("next").disabled = true;
+    }
   }
   function updateLimits() {
     limits = [
@@ -188,13 +257,19 @@ async function start() {
     updateSliceInputs();
   }
   function renderSteps() {
-    if (!guide) return;
     thumbnailEpoch++;
     thumbnailCache.clear();
     thumbnailQueue.length = 0;
     thumbnailObserver.disconnect();
     const list = element("steps");
     list.replaceChildren();
+    if (!guide) {
+      element("game-version").textContent = "";
+      element("step-count").textContent = "0 steps";
+      element("guide-total").textContent = "";
+      element("progress-fill").style.strokeDashoffset = "100";
+      return;
+    }
     guide.steps.forEach((step, index) => {
       const card = document.createElement("button");
       card.className = `step-card${selected === index ? " active" : ""}`;
@@ -258,7 +333,10 @@ async function start() {
     if (thumbnailBusy) return;
     thumbnailBusy = true;
     try {
-      while (thumbnailQueue.length && assets.current) {
+      while (
+        thumbnailQueue.length &&
+        (assets.current || guide?.placeholders.length)
+      ) {
         const job = thumbnailQueue.shift()!;
         const canceled = () =>
           job.epoch !== thumbnailEpoch || !job.image.isConnected;
@@ -271,7 +349,7 @@ async function start() {
           url =
             (await thumbnailRenderer(
               assets.current,
-              core.preview(job.index),
+              resolvedSnapshot(await core.preview(job.index), choices),
               canceled,
             )) ?? undefined;
           if (url && !canceled()) {
@@ -289,9 +367,14 @@ async function start() {
         }
       }
     } catch (error) {
-      toast(`A thumbnail could not be rendered: ${String(error)}`);
+      reportError(error);
     } finally {
       thumbnailBusy = false;
+      if (
+        thumbnailQueue.length &&
+        (assets.current || guide?.placeholders.length)
+      )
+        void drainThumbnails();
     }
   }
   function renderLog() {
@@ -322,13 +405,25 @@ async function start() {
       name.title = `${group.state.id} ${JSON.stringify(group.state.properties)}`;
       const count = document.createElement("span");
       count.className = "change-count";
-      count.textContent = `${group.positions.length}×`;
-      summary.append(
-        sign,
-        assets.image({ id: group.state.id, kind: entry?.kind ?? "block" }),
-        name,
-        count,
-      );
+      count.textContent = `×${group.positions.length.toLocaleString()}`;
+      summary.append(sign);
+      if (group.state.id.startsWith("placeholder:")) {
+        assets.text(name, [
+          {
+            type: "reference",
+            id: group.state.id,
+            label: group.state.id,
+            kind: "placeholder",
+            known: true,
+          },
+        ]);
+        summary.append(name, count);
+      } else
+        summary.append(
+          name,
+          assets.image({ id: group.state.id, kind: entry?.kind ?? "block" }),
+          count,
+        );
       const coordinates = document.createElement("pre");
       coordinates.className = "change-coordinates";
       details.ontoggle = () => {
@@ -349,19 +444,38 @@ async function start() {
   }
   function refreshView(frame = false) {
     persistPreferences();
-    if (assets.current && snapshot)
+    reader?.refresh();
+    if (snapshot)
       void viewport.show(
         assets.current,
-        snapshot,
+        resolvedSnapshot(snapshot, choices),
         ranges,
         element<HTMLInputElement>("highlight").checked,
         frame,
       );
   }
-  function select(index: number, reveal = false, frame = false) {
+  async function select(
+    index: number,
+    reveal = false,
+    frame = false,
+    ready?: Snapshot,
+  ) {
     if (!guide) return;
-    selected = Math.max(0, Math.min(index, guide.steps.length - 1));
-    snapshot = core.select(selected);
+    const epoch = ++selectionEpoch,
+      currentGuide = guide;
+    const target = Math.max(0, Math.min(index, guide.steps.length - 1));
+    navigationTarget = target;
+    let next: Snapshot;
+    try {
+      next = ready ?? (await core.select(target));
+    } catch (error) {
+      reportError(error);
+      return;
+    }
+    if (epoch !== selectionEpoch || currentGuide !== guide) return;
+    if (selected !== target) reader?.clearReference();
+    selected = target;
+    snapshot = next;
     element<HTMLButtonElement>("previous").disabled = selected === 0;
     element<HTMLButtonElement>("next").disabled =
       selected === guide.steps.length - 1;
@@ -377,23 +491,82 @@ async function start() {
       card.classList.toggle("active", active);
       card.setAttribute("aria-current", active ? "step" : "false");
     }
-    if (reveal) editor.reveal(guide.steps[selected].start_line);
+    if (reveal && source === lastValid && !validationPending)
+      editor.reveal(guide.steps[selected].start_line);
     renderLog();
     refreshView(frame);
     persistDraft();
   }
-  function validate(frame = false) {
-    const result = core.compile(source);
-    if (result.guide) {
-      guide = result.guide;
-      lastValid = source;
-      selected = Math.min(selected, guide.steps.length - 1);
-      updateLimits();
-      renderSteps();
-      select(selected, false, frame);
+  async function validate(frame = false, migrate = false) {
+    const ticket = ++validationRevision,
+      input = source;
+    validationJob?.cancel();
+    const job = core.prepare(input, approvedBudget, migrate);
+    validationJob = job;
+    validationPending = true;
+    reader?.refresh();
+    try {
+      const prepared = await job.result,
+        result = prepared.compilation;
+      if (ticket !== validationRevision || input !== source) {
+        job.cancel();
+        return;
+      }
+      if (result.guide && prepared.source !== null) {
+        const index = Math.min(selected, result.guide.steps.length - 1),
+          ready = await job.select(index);
+        if (ticket !== validationRevision || input !== source) {
+          job.cancel();
+          return;
+        }
+        job.activate();
+        guide = result.guide;
+        editor.refreshReferences();
+        if (prepared.source !== source) {
+          source = prepared.source;
+          sourceRevision++;
+          editor.replace(source);
+          syncEditorHistory();
+          updateFile();
+        }
+        lastValid = source;
+        validationPending = false;
+        updateLimits();
+        renderSteps();
+        await select(index, false, frame, ready);
+        if (ticket !== validationRevision) return;
+        if (prepared.notices.length) toast(prepared.notices.join(" "));
+      } else {
+        job.cancel();
+        validationPending = false;
+        if (/^\s*mcguide 1\s*$/m.test(source))
+          result.diagnostics.push({
+            severity: "warning",
+            code: "migration-needed",
+            message:
+              "This older guide needs migration after validation errors are fixed. Use File → Migrate to format 2.",
+            span: { line: 1, column: 1, length: 1 },
+            step: null,
+            position: null,
+          });
+      }
+      showDiagnostics(result.diagnostics, result.guide !== null);
+      persistDraft();
+      if (
+        migrate &&
+        result.requested_budget &&
+        result.diagnostics.some((d) => d.code === "operation-budget")
+      )
+        void disclosureReady.then(() => {
+          if (input === source) transfers?.raiseCurrent();
+        });
+    } catch (error) {
+      job.cancel();
+      if (ticket === validationRevision) {
+        validationPending = false;
+        reportError(error);
+      }
     }
-    showDiagnostics(result.diagnostics, result.guide !== null);
-    persistDraft();
   }
   const editor = createEditor(
     element("editor"),
@@ -403,12 +576,75 @@ async function start() {
     (text) => {
       if (editor.muted) return;
       source = text;
+      sourceRevision++;
+      validationRevision++;
+      validationJob?.cancel();
+      validationPending = true;
+      element("stale").hidden = false;
+      element("stale").textContent =
+        "Checking changed source. Showing the last valid guide.";
+      reader?.clearReference();
+      reader?.refresh();
       updateFile();
       window.clearTimeout(validationTimer);
       element("validation-status").textContent = "Checking source…";
-      validationTimer = window.setTimeout(() => validate(), 300);
+      validationTimer = window.setTimeout(() => void validate(), 300);
+      syncEditorHistory();
     },
   );
+
+  function syncEditorHistory() {
+    const availability = editor.history();
+    element<HTMLButtonElement>("editor-undo").disabled = !availability.undo;
+    element<HTMLButtonElement>("editor-redo").disabled = !availability.redo;
+  }
+  function revealEditor() {
+    if (
+      document.querySelector(".workspace")!.classList.contains("source-hidden")
+    )
+      toggleSource();
+  }
+  for (const [id, command] of [
+    ["editor-undo", "undo"],
+    ["editor-redo", "redo"],
+    ["editor-find", "find"],
+    ["editor-line", "line"],
+    ["fold-all", "fold"],
+    ["unfold-all", "unfold"],
+  ] as const) {
+    element(id).onclick = () => {
+      revealEditor();
+      editor.command(command);
+      syncEditorHistory();
+    };
+  }
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  if (mac) {
+    for (const id of [
+      "editor-undo",
+      "editor-redo",
+      "editor-find",
+      "editor-line",
+    ]) {
+      const kbd = element(id).querySelector("kbd");
+      if (kbd) kbd.textContent = kbd.textContent!.replace("Ctrl", "Cmd");
+    }
+  } else if (!/Linux/.test(navigator.platform))
+    element("editor-redo").querySelector("kbd")!.textContent = "Ctrl Y";
+  let stepNumbers = preferences?.stepNumbers ?? true;
+  editor.stepNumbers(stepNumbers);
+  element("step-numbers").setAttribute("aria-checked", String(stepNumbers));
+  element("step-numbers").onclick = () => {
+    stepNumbers = !stepNumbers;
+    editor.stepNumbers(stepNumbers);
+    element("step-numbers").setAttribute("aria-checked", String(stepNumbers));
+    persistPreferences();
+  };
+  element("editor-menu-trigger").addEventListener(
+    "pointerdown",
+    syncEditorHistory,
+  );
+  syncEditorHistory();
 
   function updateSliceInputs() {
     const range = ranges[axis] ?? limits[axis];
@@ -515,10 +751,8 @@ async function start() {
     toggleSource();
     element("view-menu-trigger").focus();
   };
-  element("previous").onclick = () => select(selected - 1, true);
-  element("next").onclick = () => select(selected + 1, true);
-  element("fold-all").onclick = () => editor.fold();
-  element("unfold-all").onclick = () => editor.unfold();
+  element("previous").onclick = () => select(navigationTarget - 1, true);
+  element("next").onclick = () => select(navigationTarget + 1, true);
   function toggleInstructions() {
     const body = element("log-body");
     body.hidden = !body.hidden;
@@ -532,32 +766,28 @@ async function start() {
   element("instructions-button").onclick = toggleInstructions;
 
   const unsaved = () => source !== savedSource;
-  element("open").onclick = () => {
-    if (
-      unsaved() &&
-      !window.confirm("Replace this guide and discard unsaved source changes?")
-    )
-      return;
-    void (async () => {
-      const opened = await openGuide();
-      if (!opened) return;
-      source = await opened.file.text();
-      savedSource = source;
-      handle = opened.handle;
-      filename = opened.file.name;
-      selected = 0;
-      ranges = [null, null, null];
-      editor.replace(source);
-      updateFile();
-      validate(true);
-    })().catch(reportError);
-  };
   async function save(saveAs = false) {
-    const result = await saveGuide(source, filename, handle, saveAs);
+    const writtenSource = source,
+      revision = sourceRevision;
+    const suggestion = filenameSuggestion(source, filename);
+    if (suggestion.warning) toast(suggestion.warning);
+    const result = await saveGuide(
+      writtenSource,
+      suggestion.filename,
+      handle,
+      saveAs,
+    );
     if (!result) return;
+    // Saving a snapshot must not mark later edits or a newly opened guide saved.
+    if (revision !== sourceRevision) {
+      toast(
+        "Saved the earlier source snapshot. Current changes remain unsaved.",
+      );
+      return;
+    }
     handle = result.handle;
-    if (handle) filename = handle.name;
-    savedSource = source;
+    filename = handle?.name ?? suggestion.filename;
+    savedSource = writtenSource;
     updateFile();
     persistDraft();
     toast(
@@ -576,7 +806,7 @@ async function start() {
     if (unsaved()) event.preventDefault();
   });
   window.addEventListener("keydown", (event) => {
-    if (document.querySelector("dialog[open]")) return;
+    if (document.querySelector("dialog:modal")) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
       void save(event.shiftKey).catch(reportError);
@@ -592,6 +822,7 @@ async function start() {
         "1": "slice-button",
         "2": "instructions-button",
         "3": "code-button",
+        "4": "placeholders-toggle",
       }[event.key];
       if (pane) {
         event.preventDefault();
@@ -606,6 +837,11 @@ async function start() {
     )
       return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.toLowerCase() === "o" && !event.repeat) {
+      event.preventDefault();
+      element("origin-toggle").click();
+    }
+    if (event.key === "Escape") reader?.clearReference();
     if (event.key.toLowerCase() === "h" && !event.repeat) {
       event.preventDefault();
       const highlight = element<HTMLInputElement>("highlight");
@@ -614,11 +850,11 @@ async function start() {
     }
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      select(selected + 1, true);
+      select(navigationTarget + 1, true);
     }
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      select(selected - 1, true);
+      select(navigationTarget - 1, true);
     }
   });
 
@@ -708,18 +944,186 @@ async function start() {
   if (preferences?.orthographic) viewport.switchProjection(true);
   syncProjection();
 
-  // Recover the last valid world before validating an unfinished saved draft.
-  if (source !== lastValid) {
-    const recovered = core.compile(lastValid);
-    if (recovered.guide) {
-      guide = recovered.guide;
-      updateLimits();
-      renderSteps();
-      select(selected);
+  let invalidChoices = 0;
+  if (typeof choices !== "object" || !choices || Array.isArray(choices)) {
+    choices = {};
+    invalidChoices++;
+  }
+  for (const [id, choice] of Object.entries(choices)) {
+    try {
+      if (!/^placeholder:[a-z0-9_./-]+$/.test(id))
+        throw new Error("Invalid saved ID");
+      if (choice?.kind === "block")
+        choices[id] = { kind: "block", state: core.normalize(choice.state) };
+      else if (choice?.kind !== "none" && choice?.kind !== "unassigned")
+        throw new Error("Invalid saved choice");
+    } catch {
+      delete choices[id];
+      invalidChoices++;
     }
   }
-  validate(true);
+  reader = createReaderUI({
+    core,
+    assets,
+    viewport,
+    state: () => ({
+      source,
+      lastValid,
+      guide,
+      snapshot,
+      choices,
+      pending: validationPending,
+      ranges,
+    }),
+    setChoices(next) {
+      choices = next;
+      editor.refreshReferences();
+      renderSteps();
+      renderLog();
+      refreshView();
+      persistDraft();
+    },
+    persistPreferences,
+    toast,
+    originInitially: preferences?.originOn ?? false,
+    placeholdersInitially: preferences?.placeholdersOpen ?? false,
+  });
+  if (invalidChoices)
+    toast(
+      `${invalidChoices} invalid saved placeholder choices reset to unassigned.`,
+    );
+  async function acceptPrepared(
+    job: CoreJob,
+    result: PreparedGuide,
+    budget: number,
+    identity: ImportIdentity,
+  ) {
+    if (!result.compilation.guide || result.source === null)
+      throw new Error("Candidate is not validated.");
+    window.clearTimeout(validationTimer);
+    validationRevision++;
+    validationJob?.cancel();
+    const revision = sourceRevision,
+      nextGuide = result.compilation.guide;
+    const target =
+      identity.kind === "current"
+        ? Math.min(selected, nextGuide.steps.length - 1)
+        : 0;
+    const ready = await job.select(target);
+    if (revision !== sourceRevision)
+      throw new Error("Source changed while opening; review and retry.");
+    job.activate();
+    source = result.source;
+    sourceRevision++;
+    guide = nextGuide;
+    lastValid = source;
+    validationPending = false;
+    approvedBudget = budget;
+    if (identity.kind !== "current") {
+      savedSource = identity.kind === "local" ? (identity.baseline ?? "") : "";
+      handle = identity.handle;
+      filename = identity.filename ?? filenameSuggestion(source).filename;
+      choices = {};
+      ranges = [null, null, null];
+    }
+    reader?.clearReference();
+    editor.replace(source);
+    editor.refreshReferences();
+    syncEditorHistory();
+    updateFile();
+    updateLimits();
+    renderSteps();
+    await select(target, false, identity.kind !== "current", ready);
+    showDiagnostics(result.compilation.diagnostics, true);
+    persistDraft();
+  }
+  function openInvalid(
+    input: string,
+    compilation: Compilation,
+    identity: ImportIdentity,
+    budget: number,
+  ) {
+    window.clearTimeout(validationTimer);
+    validationRevision++;
+    validationJob?.cancel();
+    core.clear();
+    source = input.replace(/\r\n/g, "\n");
+    sourceRevision++;
+    savedSource = identity.baseline ?? input;
+    handle = identity.handle;
+    filename = identity.filename ?? filenameSuggestion(source).filename;
+    choices = {};
+    ranges = [null, null, null];
+    guide = null;
+    snapshot = null;
+    lastValid = "";
+    selected = 0;
+    approvedBudget = budget;
+    validationPending = false;
+    reader?.clearReference();
+    editor.replace(source);
+    viewport.clear();
+    renderSteps();
+    element("change-list").replaceChildren();
+    element("log-description").textContent = "";
+    element("log-title").textContent =
+      "Fix source diagnostics to preview this guide.";
+    if (compilation.version === 1 || /^\s*mcguide 1\s*$/m.test(source))
+      compilation.diagnostics.push({
+        severity: "warning",
+        code: "migration-needed",
+        message:
+          "Older format needs migration after errors are corrected. Use File → Migrate to format 2.",
+        span: { line: 1, column: 1, length: 1 },
+        step: null,
+        position: null,
+      });
+    showDiagnostics(compilation.diagnostics, false);
+    updateFile();
+    persistDraft();
+    revealEditor();
+    if (input !== source)
+      toast(
+        "Normalized line endings to LF; the original file was not written.",
+      );
+  }
+  transfers = createGuideTransfers({
+    core,
+    disclosureReady,
+    state: () => ({ source, savedSource, filename, budget: approvedBudget }),
+    accept: acceptPrepared,
+    openInvalid,
+    approveCurrentBudget(value) {
+      approvedBudget = value;
+    },
+    toast,
+  });
+  element("raise-current").onclick = () => transfers?.raiseCurrent();
+
+  // Recover the last valid world before validating an unfinished saved draft.
+  if (source !== lastValid) {
+    const recovery = core.prepare(lastValid, approvedBudget, true),
+      recovered = await recovery.result;
+    if (recovered.compilation.guide) {
+      const target = Math.min(
+          selected,
+          recovered.compilation.guide.steps.length - 1,
+        ),
+        ready = await recovery.select(target);
+      recovery.activate();
+      guide = recovered.compilation.guide;
+      updateLimits();
+      renderSteps();
+      await select(target, false, false, ready);
+    } else recovery.cancel();
+  }
+  await validate(true, true);
   updateFile();
+  if (saved?.source.includes("\r\n"))
+    toast(
+      "Recovered source normalized to LF; save explicitly to keep the change.",
+    );
+  void transfers.handleHash();
   const storedAssets = await recall<{ base: File; packs: File[] }>(
     "assets",
   ).catch(() => undefined);

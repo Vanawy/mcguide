@@ -12,11 +12,19 @@ import type { CatalogEntry, TextToken } from "./types";
 
 configure({ THREE, assetsUrl: supplementalAssetsUrl });
 export const placeholder = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path fill="#d6dfe4" d="m16 3 12 7v13l-12 7-12-7V10z"/><path fill="none" stroke="#596773" stroke-width="2" d="m4 10 12 7 12-7M16 17v13"/></svg>')}`;
+export const unassignedIcon = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><path fill="#e6edf1" stroke="#526a80" d="M3 3h26v26H3z"/><path fill="#91a3b4" d="M4 4h12v12H4zm12 12h12v12H16z"/></svg>')}`;
 
 export function createAssets() {
   let current: PreparedAssets | null = null;
   let revision = 0;
   const icons = new Map<string, Promise<string>>();
+  type Reference = Extract<TextToken, { type: "reference" }>;
+  let textOptions: {
+    material?: (token: Reference) => Reference & { none?: boolean };
+    coordinate?: (
+      token: Extract<TextToken, { type: "coordinate" }>,
+    ) => HTMLElement;
+  } = {};
 
   async function prepare(base: File, packs: File[]) {
     // First pack wins. The UI lists overlays from highest to lowest priority.
@@ -37,6 +45,7 @@ export function createAssets() {
   function icon(
     entry: Pick<CatalogEntry, "id"> & { kind: string },
   ): Promise<string> {
+    if (entry.kind === "placeholder") return Promise.resolve(unassignedIcon);
     const assets = current;
     if (!assets || entry.kind === "unknown")
       return Promise.resolve(placeholder);
@@ -87,11 +96,19 @@ export function createAssets() {
     for (const token of tokens) {
       if (token.type === "text")
         container.append(document.createTextNode(token.text));
-      else {
+      else if (token.type === "coordinate") {
+        container.append(
+          textOptions.coordinate?.(token) ??
+            document.createTextNode(token.label),
+        );
+      } else {
+        const material = textOptions.material?.(token) ?? token;
         const span = document.createElement("span");
-        span.className = `material-reference${token.known ? "" : " unknown"}`;
+        span.className = `material-reference${material.known ? "" : " unknown"}`;
         span.title = token.id;
-        span.append(document.createTextNode(token.label), image(token));
+        span.append(document.createTextNode(material.label));
+        if (!("none" in material && material.none))
+          span.append(image(material));
         container.append(span);
       }
     }
@@ -102,6 +119,9 @@ export function createAssets() {
     icon,
     image,
     text,
+    configureText(options: typeof textOptions) {
+      textOptions = options;
+    },
     get current() {
       return current;
     },

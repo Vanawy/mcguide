@@ -1,14 +1,15 @@
-mcguide 1
+mcguide 2
 minecraft: 26.3
+name: tiny-redstone
 title: A tiny [redstone] guide
 
 # Step numbers are derived from source order.
 begin
 title: Lay the [stone] foundation
 description:
-Place three blocks of [stone] in a row.
+Place three blocks of [stone] along @0,0,0..2,0,0.
 
-+ stone @ 0,0,0; 1,0,0; 2,0,0
++ stone @ 0,0,0..2,0,0
 end
 
 begin

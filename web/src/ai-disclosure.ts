@@ -80,4 +80,8 @@ export async function setupAiDisclosure(trigger: HTMLAnchorElement) {
   // Remember the exact notice, so a changed disclosure is shown again.
   if (acknowledged !== disclosureSource || location.hash === "#ai-disclosure")
     open();
+  if (dialog.open)
+    await new Promise<void>((resolve) =>
+      dialog.addEventListener("close", () => resolve(), { once: true }),
+    );
 }
