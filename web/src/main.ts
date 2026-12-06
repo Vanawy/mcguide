@@ -12,6 +12,7 @@ import { createReaderUI, type ReaderUI } from "./reader-ui";
 import { createGuideTransfers, type ImportIdentity } from "./guide-transfers";
 import { formatMajor } from "./sharing";
 import { createAssets } from "./assets";
+import { setupAssetControls } from "./asset-controls";
 import { createEditor } from "./editor";
 import { createViewport, createThumbnailRenderer } from "./viewport";
 import {
@@ -69,7 +70,6 @@ async function start() {
       persistPreferences();
     },
   );
-  const dialog = element<HTMLDialogElement>("assets-dialog");
   const saved = await recall<{
     source: string;
     lastValid: string;
@@ -106,8 +106,6 @@ async function start() {
     [0, 0],
     [0, 0],
   ];
-  let baseFile: File | undefined;
-  let packFiles: File[] = [];
   let validationTimer = 0;
   let toastTimer = 0;
   let preferencesTimer = 0;
@@ -860,80 +858,23 @@ async function start() {
     }
   });
 
-  function openAssets() {
-    dialog.showModal();
-  }
-  element("assets-button").onclick = openAssets;
-  element("choose-assets").onclick = openAssets;
-  element("close-assets").onclick = () => dialog.close();
-  function assetNames() {
-    element("base-name").textContent =
-      baseFile?.name ??
-      "Choose the 26.3 client JAR from your Minecraft versions folder.";
-    element("pack-names").textContent = packFiles.length
-      ? packFiles.map((file) => file.name).join(" · ")
-      : "No overrides selected. First selected pack has highest priority.";
-  }
-  element("base-file").onchange = () => {
-    baseFile = element<HTMLInputElement>("base-file").files?.[0];
-    assetNames();
-  };
-  element("pack-files").onchange = () => {
-    packFiles = [...(element<HTMLInputElement>("pack-files").files ?? [])];
-    assetNames();
-  };
-  async function loadAssets() {
-    if (!baseFile) {
-      element("asset-status").textContent =
-        "Choose a Java 26.3 client JAR first.";
-      return;
-    }
-    const button = element<HTMLButtonElement>("apply-assets");
-    button.disabled = true;
-    element("asset-status").textContent =
-      "Preparing local models and textures…";
-    try {
-      const prepared = await assets.prepare(baseFile, packFiles);
+  const assetControls = setupAssetControls({
+    assets,
+    storage: { recall, remember, forget },
+    toast,
+    activate(prepared, label) {
       thumbnailEpoch++;
       thumbnailQueue.length = 0;
       viewport.clear();
       const previous = assets.activate(prepared);
       if (previous) assets.dispose(previous);
       element("empty-assets").hidden = true;
-      element("asset-menu-status").textContent = `Loaded: ${baseFile.name}`;
+      element("asset-menu-status").textContent = `Loaded: ${label}`;
       renderSteps();
       renderLog();
       refreshView(true);
-      if (element<HTMLInputElement>("remember-assets").checked) {
-        try {
-          await remember("assets", { base: baseFile, packs: packFiles });
-        } catch {
-          toast(
-            "Assets loaded. Browser storage could not remember them; choose them again next time.",
-          );
-        }
-      } else await forget("assets").catch(() => undefined);
-      element("asset-status").textContent = `${baseFile.name} loaded locally.`;
-      dialog.close();
-    } catch (error) {
-      element("asset-status").textContent =
-        `Could not load assets: ${String(error)}`;
-    } finally {
-      button.disabled = false;
-    }
-  }
-  element("assets-form").onsubmit = (event) => {
-    event.preventDefault();
-    void loadAssets();
-  };
-  element("forget-assets").onclick = () => {
-    void forget("assets")
-      .then(() => {
-        element("asset-status").textContent =
-          "Remembered assets cleared. Current previews remain available until you close the app.";
-      })
-      .catch(reportError);
-  };
+    },
+  });
 
   const sourceHidden = preferences?.sourceHidden ?? window.innerWidth < 1000;
   document
@@ -1127,15 +1068,7 @@ async function start() {
       "Recovered source normalized to LF; save explicitly to keep the change.",
     );
   void transfers.handleHash();
-  const storedAssets = await recall<{ base: File; packs: File[] }>(
-    "assets",
-  ).catch(() => undefined);
-  if (storedAssets?.base) {
-    baseFile = storedAssets.base;
-    packFiles = storedAssets.packs;
-    assetNames();
-    void loadAssets();
-  }
+  void assetControls.restore();
 }
 
 void start().catch((error) => {

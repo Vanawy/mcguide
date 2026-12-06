@@ -54,7 +54,9 @@ npm --prefix web run dev
 
 The dev command builds Rust/WASM before starting Vite. Its default local address is `http://127.0.0.1:5173/`. The build helper also recognizes a project-local `.tools/bin/wasm-bindgen` when present. Generated WASM bindings and binaries stay untracked; the Cargo and npm lockfiles are tracked inputs.
 
-Choose **Game assets**, select your Java 26.3 client JAR, and optionally add resource-pack ZIPs. First selected overlay has highest priority. For a PrismLauncher install, the client JAR is normally under its shared `libraries/com/mojang/minecraft/26.3` directory rather than the instance's Minecraft folder.
+Choose **Download game assets** to fetch Java 26.3 models and textures directly from Mojang (about 42 MB), with progress, cancellation, and official checksum verification. Assets are cached in your browser when **Remember assets on this device** is enabled, so later visits do not need another game-file download. The download uses Mojang's official servers; game files are not bundled with MCGuide or hosted by the app. Minecraft's [EULA](https://www.minecraft.net/en-us/eula) applies.
+
+**Use local files…** remains available for an offline JAR or a complete asset ZIP. Resource-pack ZIP overlays are optional; the first selected overlay has highest priority. For a PrismLauncher install, the client JAR is normally under its shared `libraries/com/mojang/minecraft/26.3` directory rather than the instance's Minecraft folder.
 
 Use the step cards or Previous/Next to navigate. Click the orientation gizmo to snap to a flat view. **Slices** exposes independent axis ranges; **Highlight changes** shows additions and exact removed-state ghosts. Source editing is text-only; Ctrl+Space opens autocomplete. The **Editor** menu exposes history, search, Go to line, folding, and display-only step numbers. **O** toggles the origin marker; **Alt+4** opens Placeholders. **Resources** lists peak requirements with temporary blocks or final-build counts. Counts describe block cells, not inventory/crafting amounts.
 
@@ -79,9 +81,10 @@ npm --prefix web run build
 npm --prefix web run test:wasm
 npm --prefix web run test:v2
 npm --prefix web run test:workers
+npm --prefix web run test:assets
 ```
 
-The build produces a static distribution in `web/dist`; serve it over HTTP(S). It bundles JavaScript, WASM, and the renderer's supplemental pack, so loading the app does not require fetching assets from a third-party CDN. Local game JARs and guide files are read through browser file APIs. In-place saving is used when available; other browsers download a copy.
+The build produces a static distribution in `web/dist`; serve it over HTTP(S). It bundles JavaScript, WASM, and the renderer's supplemental pack. The optional official game-asset download contacts Mojang directly; cached or local assets work without that download. Local game JARs and guide files are read through browser file APIs. In-place saving is used when available; other browsers download a copy.
 
 For reproducible CPU/state measurements, run `cargo run --release -p mcguide-engine --example measure`. Rendering performance still depends on the build, resource pack, browser, and GPU. See [VERIFICATION.md](VERIFICATION.md) for what has actually been checked.
 

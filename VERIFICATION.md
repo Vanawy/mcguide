@@ -116,3 +116,11 @@ Both slice selectors now stay inside the Slices panel. Slice preferences are val
 ## Pre-commit verification — 2026-12-06
 
 The complete Rust workspace suite (17 tests), Clippy with warnings denied, and Rust formatting passed. The browser production build/TypeScript check, WASM contract, v2 transport, worker contract, orientation, pane/refresh regression suite, and formatting for all changed frontend files passed. Design metadata references and shared hook JSON configs are valid; `git diff --check` is clean. The build retains its existing large-JavaScript-chunk advisory. Rendered browser verification remains unavailable because the browser host and Chrome/Chromium capture executable are absent.
+
+## Direct official game assets — 2026-12-06
+
+`npm --prefix web run test:assets` exercises the production downloader with fixture HTTP responses and the actual asset UI/controller against recorded DOM/cache/renderer seams. It covers trusted metadata/client destinations, credentials/referrer/redirect policy, version pinning, metadata and client SHA-1 integrity, byte progress, incomplete/oversized payloads, download and preparation cancellation, deferred activation, cached/legacy JAR reuse, overlays, storage failure, and late cache reads after newer user choices. These are acquisition/state integration checks, not rendered UI/GPU tests.
+
+The opt-in `npm --prefix web run test:assets -- --live` successfully downloaded the real Java 26.3 archive directly from Mojang and verified its official checksum and 41,483,720-byte size. The archive remained in memory; no game content entered the repository or release build. A separate attempt to use the renderer's Node entry point for further parsing required absent native graphics peers; no such dependencies were added. Existing browser-side asset preparation remains the renderer path, and complete rendered smoke testing remains unavailable.
+
+Final checks passed: production build/TypeScript, asset unit/state and opt-in live tests, pane/refresh regression, orientation, worker, v2 transport, WASM contract, frontend formatting, design metadata references, and `git diff --check`. The scoped Impeccable layout scan returned no findings. The build contains only the eight static application files; no downloaded client JAR is included.

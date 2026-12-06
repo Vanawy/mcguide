@@ -308,7 +308,7 @@ function section(start, end) {
   );
   return mainSource.slice(first, last);
 }
-const restore = section("  let { ranges, axis } =", "  let baseFile:");
+const restore = section("  let { ranges, axis } =", "  let validationTimer");
 const sliceBindings = section(
   "  function updateSliceInputs() {",
   '  element("slice-button").onclick',

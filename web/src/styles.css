@@ -684,6 +684,13 @@ button[hidden],
   margin-top: 15px;
   color: var(--muted);
 }
+.asset-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
 .stale-banner {
   position: absolute;
   top: 54px;
@@ -1089,6 +1096,38 @@ button[hidden],
   font-size: 13px;
   margin: 12px 0 0;
   color: var(--added);
+}
+.assets-dialog p.asset-status.error {
+  color: var(--removed);
+}
+.asset-download {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 22px;
+}
+.asset-download p {
+  margin: 0;
+  font-size: 13px;
+}
+.asset-download a {
+  color: var(--accent);
+}
+.asset-progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+.asset-progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.asset-progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.asset-progress::-moz-progress-bar {
+  background: var(--accent);
 }
 .toast {
   position: fixed;
