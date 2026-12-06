@@ -12,6 +12,7 @@ import {
   migrate_source,
   normalize_block,
   resource_counts,
+  resolve_connections,
 } from "../src/generated/mcguide_wasm.js";
 
 initSync({
@@ -95,4 +96,38 @@ assert.equal(
 );
 console.log(
   "WASM contract passed: guide compilation, replay, thumbnail isolation, stale preview, registry serialization, v2 ranges/placeholders/resources/budgets/migration.",
+);
+
+const wireGuide = load_source(
+  "mcguide 2\nminecraft: 26.3\nbegin\n+ redstone_wire @ 0,0,0;0,0,-1\n+ redstone_wire[power=15] @ 1,0,0\nend\nbegin\n- redstone_wire @ 0,0,0;0,0,-1\nend",
+);
+assert.ok(wireGuide.guide);
+const logical = select_step(0);
+const projected = resolve_connections(logical);
+const origin = projected.blocks.find((block) =>
+  block.pos.every((coordinate) => coordinate === 0),
+);
+assert.equal(origin.state.properties.north, "side");
+assert.equal(origin.state.properties.east, "side");
+assert.equal(origin.state.properties.south, "none");
+assert.equal(origin.state.properties.west, "none");
+assert.equal(origin.state.properties.power, "0");
+assert.equal(
+  projected.blocks.find((block) => block.pos[0] === 1).state.properties.power,
+  "15",
+);
+const after = resolve_connections(select_step(1));
+assert.equal(
+  after.removed.find((block) => block.pos[2] === 0).state.properties.north,
+  "side",
+);
+assert.equal(after.blocks[0].state.properties.west, "side");
+assert.deepEqual(
+  select_step(0).blocks,
+  logical.blocks,
+  "Projection cannot corrupt reverse replay or explicitness",
+);
+assert.equal("north" in logical.blocks[0].state.properties, false);
+console.log(
+  "Redstone WASM projection passed: full-scene connections, explicit power, prior-state ghosts, and logical reverse-replay retention.",
 );

@@ -33,7 +33,7 @@ export function enhanceLayout(html: string) {
     .querySelector("#view-menu")!
     .append(
       fragment(
-        `${menuToggleMarkup({ id: "placeholders-toggle", label: "Placeholders", shortcut: "Alt 4", keyshortcuts: "Alt+4", controls: "placeholders-panel" })}<hr class="menu-separator" role="separator">${menuToggleMarkup({ id: "origin-toggle", label: "Origin marker", shortcut: "O", keyshortcuts: "O", controls: "viewport" })}<button id="find-origin" role="menuitem">Find origin</button><button id="resources-button" role="menuitem">Resources</button>`,
+        `${menuToggleMarkup({ id: "placeholders-toggle", label: "Placeholders", shortcut: "Alt 4", keyshortcuts: "Alt+4", controls: "placeholders-panel" })}<hr class="menu-separator" role="separator">${menuToggleMarkup({ id: "combine-steps", label: "Combine instruction-only steps", checked: true, controls: "steps" })}<hr class="menu-separator" role="separator">${menuToggleMarkup({ id: "origin-toggle", label: "Origin marker", shortcut: "O", keyshortcuts: "O", controls: "viewport" })}<button id="find-origin" role="menuitem">Find origin</button><button id="resources-button" role="menuitem">Resources</button>`,
       ),
     );
   const logToggle = root.querySelector("#log-toggle")!;
@@ -94,5 +94,18 @@ export function enhanceLayout(html: string) {
       dialog.setAttribute("aria-labelledby", heading.id);
     }
   }
+  const unsaved = document.createElement("div");
+  unsaved.id = "operation-unsaved";
+  unsaved.className = "unsaved-notice";
+  unsaved.hidden = true;
+  unsaved.append(
+    fragment(
+      `<strong>Your current guide has unsaved changes</strong><p>Opening the incoming guide will replace them. Download a copy first to keep your changes.</p>`,
+    ),
+  );
+  const downloadCurrent = root.querySelector("#download-current")!;
+  downloadCurrent.textContent = "Download your current guide";
+  unsaved.append(downloadCurrent);
+  root.querySelector("#candidate-inspection")!.before(unsaved);
   return template.innerHTML;
 }

@@ -1,0 +1,34 @@
+# Reader regression captures
+
+Run the normal Vite dev server, then `node web/scripts/serve-reader-fixtures.mjs`
+from the repository root. The dev-only proxy holds the fixture's document load
+until its asynchronous assertions settle, so the screenshot captures final state.
+It does not ship in the production build or control a user's browser/session.
+
+Use the Impeccable skill launcher with an installed Chromium executable; set
+`IMPECCABLE_BROWSER` if the executable is outside its default search paths:
+
+```sh
+.agents/skills/impeccable/scripts/impeccable shot 'http://127.0.0.1:5174/scripts/fixtures/reader-regressions.html?view=combined' --viewport 1440x1000 --out /tmp/reader-combined
+python web/scripts/check-reader-captures.py /tmp/reader-combined/1440x1000.png
+```
+
+Views: `tip` checks the nonblocking first-visit notice; `about` checks icon/full
+disclosure, dismissal/focus recovery, and About links; `combined` checks material
+rows, all merged prose, step ranges/navigation, and toggling back to individual
+steps; `import` additionally checks the unsaved-guide review and action contexts.
+`wire-visual` opts into downloading official game assets and captures the actual
+wire geometry/thumbnails. Each normal capture starts with an isolated browser
+profile; cached browser state is not a fixture dependency. The game archive is
+stored only in that browser's local cache, never in the app release/repository.
+
+The focused selection case uses Vite directly:
+
+```sh
+.agents/skills/impeccable/scripts/impeccable shot http://127.0.0.1:5173/scripts/fixtures/editor-selection.html --viewport 600x420 --out /tmp/editor-selection
+python web/scripts/check-editor-selection.py /tmp/editor-selection/600x420.png
+```
+
+The pixel checkers require Pillow. Stop the fixture proxy after reviewing the
+captures. These captures complement Rust/WASM and presentation tests; a marker
+asserts its fixture's actual DOM checks, not every possible app interaction.

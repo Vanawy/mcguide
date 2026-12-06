@@ -5,6 +5,13 @@ import { setupAiDisclosure } from "./ai-disclosure";
 import { setupApplicationMenus } from "./menus";
 import { setupPaneResizing, type PaneSizes } from "./pane-resizing";
 import { restoreSlicePreferences } from "./slice-preferences";
+import {
+  stepGroups,
+  groupAt,
+  stepLabel,
+  materialGroups,
+  type StepGroup,
+} from "./guide-presentation";
 import { initializeCore, type CoreJob } from "./core";
 import { filenameSuggestion } from "./filenames";
 import { resolvedSnapshot } from "./substitutions";
@@ -55,6 +62,7 @@ interface Preferences {
   placeholdersCollapsed: boolean;
   paneSizes: PaneSizes;
   stepNumbers: boolean;
+  combineSteps: boolean;
 }
 
 async function start() {
@@ -92,6 +100,19 @@ async function start() {
   let navigationTarget = selected;
   let snapshot: Snapshot | null = null;
   let choices: ReaderChoices = saved?.choices ?? {};
+  let combineSteps = preferences?.combineSteps ?? true;
+  let presentedSteps: StepGroup[] = [];
+  const projections = new WeakMap<
+    Snapshot,
+    { choices: ReaderChoices; rendered: Snapshot }
+  >();
+  function renderSnapshot(input: Snapshot): Snapshot {
+    const previous = projections.get(input);
+    if (previous?.choices === choices) return previous.rendered;
+    const rendered = core.connections(resolvedSnapshot(input, choices));
+    projections.set(input, { choices, rendered });
+    return rendered;
+  }
   let approvedBudget = 100000,
     sourceRevision = 0,
     validationRevision = 0,
@@ -188,6 +209,7 @@ async function start() {
           preferences?.placeholdersCollapsed ??
           false,
         paneSizes: panes.sizes(),
+        combineSteps,
         stepNumbers:
           element("step-numbers").getAttribute("aria-checked") !== "false",
       };
@@ -270,6 +292,7 @@ async function start() {
     thumbnailObserver.disconnect();
     const list = element("steps");
     list.replaceChildren();
+    presentedSteps = stepGroups(guide?.steps ?? [], combineSteps);
     if (!guide) {
       element("game-version").textContent = "";
       element("step-count").textContent = "0 steps";
@@ -277,7 +300,9 @@ async function start() {
       element("progress-fill").style.strokeDashoffset = "100";
       return;
     }
-    guide.steps.forEach((step, index) => {
+    presentedSteps.forEach((group) => {
+      const index = group.change,
+        step = guide!.steps[index];
       const card = document.createElement("button");
       card.className = `step-card${selected === index ? " active" : ""}`;
       card.dataset.index = String(index);
@@ -287,10 +312,10 @@ async function start() {
       thumbnail.className = "thumbnail";
       const number = document.createElement("span");
       number.className = "step-number";
-      number.textContent = String(index + 1).padStart(2, "0");
+      number.textContent = stepLabel(group);
       const image = document.createElement("img");
       image.dataset.index = String(index);
-      image.alt = `Preview of step ${index + 1}`;
+      image.alt = `Preview of ${stepLabel(group).toLowerCase()}`;
       image.hidden = true;
       const label = document.createElement("span");
       label.className = "preview-label";
@@ -356,7 +381,7 @@ async function start() {
           url =
             (await thumbnailRenderer(
               assets.current,
-              resolvedSnapshot(await core.preview(job.index), choices),
+              renderSnapshot(await core.preview(job.index)),
               canceled,
             )) ?? undefined;
           if (url && !canceled()) {
@@ -386,12 +411,41 @@ async function start() {
   }
   function renderLog() {
     if (!guide || !snapshot) return;
-    const step = guide.steps[selected];
+    const group = groupAt(presentedSteps, selected);
+    if (!group) return;
+    const step = guide.steps[group.change];
     assets.text(element("log-title"), step.title_tokens);
-    assets.text(element("log-description"), step.description_tokens);
+    const description = element("log-description");
+    description.replaceChildren();
+    for (let index = group.start; index <= group.end; index++) {
+      const part = guide.steps[index];
+      if (
+        index !== group.change &&
+        (part.description_tokens.length || part.title !== `Step ${index + 1}`)
+      ) {
+        const heading = document.createElement("h3");
+        heading.className = "step-instruction-title";
+        heading.append(
+          document.createTextNode(
+            `Step ${index + 1}${part.title === `Step ${index + 1}` ? "" : " · "}`,
+          ),
+        );
+        if (part.title !== `Step ${index + 1}`) {
+          const label = document.createElement("span");
+          assets.text(label, part.title_tokens);
+          heading.append(label);
+        }
+        description.append(heading);
+      }
+      if (part.description_tokens.length) {
+        const text = document.createElement("p");
+        assets.text(text, part.description_tokens);
+        description.append(text);
+      }
+    }
     const changes = element("change-list");
     changes.replaceChildren();
-    for (const group of snapshot.changes) {
+    for (const group of materialGroups(snapshot.changes)) {
       const details = document.createElement("details");
       details.className = "change-group";
       const summary = document.createElement("summary");
@@ -401,25 +455,24 @@ async function start() {
       sign.textContent = group.operation === "add" ? "+" : "−";
       const entry =
         core.catalog.find(
-          (entry) => entry.id === group.state.id && entry.kind === "item",
+          (entry) => entry.id === group.id && entry.kind === "item",
         ) ??
         core.catalog.find(
-          (entry) => entry.id === group.state.id && entry.kind === "block",
+          (entry) => entry.id === group.id && entry.kind === "block",
         );
       const name = document.createElement("span");
-      name.textContent =
-        entry?.label ?? group.state.id.replace("minecraft:", "");
-      name.title = `${group.state.id} ${JSON.stringify(group.state.properties)}`;
+      name.textContent = entry?.label ?? group.id.replace("minecraft:", "");
+      name.title = group.id;
       const count = document.createElement("span");
       count.className = "change-count";
-      count.textContent = `×${group.positions.length.toLocaleString()}`;
+      count.textContent = `×${group.count.toLocaleString()}`;
       summary.append(sign);
-      if (group.state.id.startsWith("placeholder:")) {
+      if (group.id.startsWith("placeholder:")) {
         assets.text(name, [
           {
             type: "reference",
-            id: group.state.id,
-            label: group.state.id,
+            id: group.id,
+            label: group.id,
             kind: "placeholder",
             known: true,
           },
@@ -428,16 +481,26 @@ async function start() {
       } else
         summary.append(
           name,
-          assets.image({ id: group.state.id, kind: entry?.kind ?? "block" }),
+          assets.image({ id: group.id, kind: entry?.kind ?? "block" }),
           count,
         );
       const coordinates = document.createElement("pre");
       coordinates.className = "change-coordinates";
       details.ontoggle = () => {
         if (details.open && !coordinates.textContent)
-          coordinates.textContent = group.positions
-            .map((position) => position.join(", "))
-            .join("\n");
+          coordinates.textContent = group.variants
+            .map((variant) => {
+              const properties = Object.entries(variant.state.properties)
+                .map(([key, value]) => `${key}=${value}`)
+                .join(", ");
+              const automatic =
+                variant.state.id === "minecraft:redstone_wire" &&
+                ["north", "east", "south", "west"].some(
+                  (key) => !(key in variant.state.properties),
+                );
+              return `${properties || "Default state"}${automatic ? " · automatic connections" : ""}\n${variant.positions.map((position) => position.join(", ")).join("\n")}`;
+            })
+            .join("\n\n");
       };
       details.append(summary, coordinates);
       changes.append(details);
@@ -455,7 +518,7 @@ async function start() {
     if (snapshot)
       void viewport.show(
         assets.current,
-        resolvedSnapshot(snapshot, choices),
+        renderSnapshot(snapshot),
         ranges,
         element<HTMLInputElement>("highlight").checked,
         frame,
@@ -470,11 +533,16 @@ async function start() {
     if (!guide) return;
     const epoch = ++selectionEpoch,
       currentGuide = guide;
-    const target = Math.max(0, Math.min(index, guide.steps.length - 1));
+    const group = groupAt(
+      presentedSteps,
+      Math.max(0, Math.min(index, guide.steps.length - 1)),
+    );
+    if (!group) return;
+    const target = group.change;
     navigationTarget = target;
     let next: Snapshot;
     try {
-      next = ready ?? (await core.select(target));
+      next = ready?.step === target ? ready : await core.select(target);
     } catch (error) {
       reportError(error);
       return;
@@ -483,13 +551,16 @@ async function start() {
     if (selected !== target) reader?.clearReference();
     selected = target;
     snapshot = next;
-    element<HTMLButtonElement>("previous").disabled = selected === 0;
+    const groupIndex = presentedSteps.findIndex(
+      (entry) => entry.change === target,
+    );
+    element<HTMLButtonElement>("previous").disabled = groupIndex === 0;
     element<HTMLButtonElement>("next").disabled =
-      selected === guide.steps.length - 1;
+      groupIndex === presentedSteps.length - 1;
     element("current-step").textContent =
-      `Step ${selected + 1} of ${guide.steps.length}`;
+      `${stepLabel(group)} of ${guide.steps.length}`;
     element("progress-fill").style.strokeDashoffset = String(
-      100 - (100 * (selected + 1)) / guide.steps.length,
+      100 - (100 * (group.end + 1)) / guide.steps.length,
     );
     for (const card of document.querySelectorAll<HTMLButtonElement>(
       ".step-card",
@@ -499,10 +570,22 @@ async function start() {
       card.setAttribute("aria-current", active ? "step" : "false");
     }
     if (reveal && source === lastValid && !validationPending)
-      editor.reveal(guide.steps[selected].start_line);
+      editor.reveal(guide.steps[group.start].start_line);
     renderLog();
     refreshView(frame);
     persistDraft();
+  }
+  function navigateStep(direction: number) {
+    const group = groupAt(presentedSteps, navigationTarget);
+    if (!group) return;
+    const index = Math.max(
+      0,
+      Math.min(
+        presentedSteps.indexOf(group) + direction,
+        presentedSteps.length - 1,
+      ),
+    );
+    void select(presentedSteps[index].change, true);
   }
   async function validate(frame = false, migrate = false) {
     const ticket = ++validationRevision,
@@ -751,8 +834,17 @@ async function start() {
     toggleSource();
     element("view-menu-trigger").focus();
   };
-  element("previous").onclick = () => select(navigationTarget - 1, true);
-  element("next").onclick = () => select(navigationTarget + 1, true);
+  element("previous").onclick = () => navigateStep(-1);
+  element("next").onclick = () => navigateStep(1);
+  element("combine-steps").setAttribute("aria-checked", String(combineSteps));
+  element("combine-steps").onclick = () => {
+    combineSteps = !combineSteps;
+    reader?.clearReference();
+    element("combine-steps").setAttribute("aria-checked", String(combineSteps));
+    renderSteps();
+    if (guide) void select(navigationTarget);
+    persistPreferences();
+  };
   function toggleInstructions() {
     const body = element("log-body");
     body.hidden = !body.hidden;
@@ -850,11 +942,11 @@ async function start() {
     }
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      select(navigationTarget + 1, true);
+      navigateStep(1);
     }
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      select(navigationTarget - 1, true);
+      navigateStep(-1);
     }
   });
 

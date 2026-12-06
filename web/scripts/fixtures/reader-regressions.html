@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Reader UI regression</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import "/src/main.ts";
+      import { encodeGuide } from "/src/sharing.ts";
+      const el = (id) => document.getElementById(id);
+      const assert = (condition, message) => {
+        if (!condition) throw new Error(message);
+      };
+      const wait = async (condition, attempts = 120) => {
+        for (let i = 0; i < attempts; i++) {
+          if (condition()) return;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        throw new Error("Reader fixture did not reach the expected state");
+      };
+      try {
+        await wait(
+          () =>
+            el("validation-status")?.textContent === "Guide is valid" &&
+            el("ai-usage-tip") &&
+            !el("ai-usage-tip").hidden,
+        );
+        assert(
+          !el("ai-disclosure").open,
+          "First visit must not open the disclosure modal",
+        );
+        const mode =
+          new URLSearchParams(location.search).get("view") ?? "combined";
+        if (mode !== "tip") {
+          document.querySelector(".ai-tip-dismiss").click();
+          assert(
+            el("ai-usage-tip").hidden,
+            "Dismiss must not reopen the tip through focus restoration",
+          );
+          el("next").focus();
+        }
+        if (mode === "about") {
+          el("ai-disclosure-link").click();
+          assert(
+            !el("ai-usage-tip").hidden,
+            "The icon must show its short disclosure",
+          );
+          [...el("ai-usage-tip").querySelectorAll("button")]
+            .find((button) => button.textContent === "Full disclosure")
+            .click();
+          assert(el("ai-disclosure").open, "Full disclosure remains available");
+          el("ai-disclosure").querySelector("button").click();
+          assert(
+            el("ai-usage-tip").hidden,
+            "Closing the modal must not reopen the tip",
+          );
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          el("about-menu-trigger").click();
+          assert(!el("about-menu").hidden, "About menu opens");
+          assert(
+            el("about-menu").querySelector(
+              'a[href="https://github.com/Vanawy/mcguide"]',
+            ),
+            "GitHub link present",
+          );
+          assert(
+            el("about-menu").querySelector('a[href="https://vanawy.dev"]'),
+            "Website link present",
+          );
+          el("about-ai-usage").click();
+          assert(
+            el("ai-disclosure").open,
+            "About must open the full disclosure",
+          );
+          el("ai-disclosure").querySelector("button").click();
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          el("about-menu-trigger").click();
+        } else if (mode !== "tip") {
+          const guide = `mcguide 2
+minecraft: 26.3
+title: Wire grouping and preparation
+begin
+title: Check the origin
+description:
+Keep the origin preparation instructions.
+end
+begin
+title: Gather the wire
+description:
+Keep the material preparation instructions.
+end
+begin
+title: Lay the redstone line
+description:
+Place [redstone] on the foundation.
++ stone @ 0,0,0..2,0,0
++ redstone_wire[power=1] @ 0,1,0
++ redstone_wire[power=4] @ 1,1,0
++ redstone_wire[power=13] @ 2,1,0
+end
+begin
+title: Check clearances
+description:
+Keep the clearance instructions.
+end
+begin
+title: Extend the foundation
++ stone @ 3,0,0
+end
+begin
+title: Final checks
+description:
+Keep the final test instructions.
+end`;
+          location.hash = new URL(await encodeGuide(guide, location.href)).hash;
+          await wait(
+            () =>
+              el("guide-title").textContent ===
+                "Wire grouping and preparation" &&
+              el("current-step").textContent.startsWith("Steps 1–3"),
+          );
+          assert(
+            document.querySelectorAll(".step-card").length === 2,
+            "Combine six authored steps into two construction previews",
+          );
+          assert(
+            el("log-description").textContent.includes("origin preparation"),
+            "Leading instructions retained",
+          );
+          assert(
+            el("log-description").textContent.includes("material preparation"),
+            "All leading paragraphs retained",
+          );
+          const wireRow = [...el("change-list").children].filter((row) =>
+            row.textContent.includes("Redstone Wire"),
+          );
+          assert(
+            wireRow.length === 1 && wireRow[0].textContent.includes("×3"),
+            "Different wire powers must form one counted row",
+          );
+          wireRow[0].open = true;
+          await wait(() => wireRow[0].textContent.includes("power=13"));
+          el("next").click();
+          await wait(() =>
+            el("current-step").textContent.startsWith("Steps 4–6"),
+          );
+          assert(
+            el("log-description").textContent.includes(
+              "clearance instructions",
+            ),
+            "Next group includes preceding notes",
+          );
+          assert(
+            el("log-description").textContent.includes(
+              "final test instructions",
+            ),
+            "Final notes attach to the last changing step",
+          );
+          assert(el("next").disabled, "Last displayed group disables Next");
+          el("combine-steps").click();
+          await wait(
+            () => document.querySelectorAll(".step-card").length === 6,
+          );
+          el("combine-steps").click();
+          await wait(
+            () => document.querySelectorAll(".step-card").length === 2,
+          );
+          if (mode === "import") {
+            const incoming = guide.replace(
+              "Wire grouping and preparation",
+              "Simple automatic piston door",
+            );
+            location.hash = new URL(
+              await encodeGuide(incoming, location.href),
+            ).hash;
+            await wait(() => el("operation-dialog").matches(":modal"));
+            assert(
+              el("operation-title").textContent === "Open shared guide?",
+              "Review title describes the decision",
+            );
+            assert(
+              !el("operation-unsaved").hidden,
+              "Unsaved work has a distinct warning",
+            );
+            assert(
+              el("operation-unsaved").contains(el("download-current")),
+              "Current-guide backup belongs with the warning",
+            );
+            assert(
+              el("operation-download").textContent ===
+                "Download incoming guide",
+              "Incoming download is unambiguous",
+            );
+            assert(
+              el("guide-title").textContent === "Wire grouping and preparation",
+              "Review must not replace the active source",
+            );
+          } else {
+            el("previous").click();
+            await wait(() =>
+              el("current-step").textContent.startsWith("Steps 1–3"),
+            );
+            if (mode === "wire-visual") {
+              el("download-default-assets").click();
+              await wait(
+                () => !el("assets-dialog").open && el("empty-assets").hidden,
+                1200,
+              );
+              await wait(
+                () =>
+                  document
+                    .querySelector(".step-card img")
+                    ?.src.startsWith("data:image/"),
+                1200,
+              );
+              el("highlight").checked = false;
+              el("highlight").dispatchEvent(new Event("change"));
+              el("frame").click();
+            }
+          }
+        }
+        const result = document.createElement("output");
+        result.textContent = "PASS";
+        result.style.cssText =
+          "position:fixed;right:4px;bottom:4px;z-index:1000;padding:4px;background:#2e6944;color:white;font:12px monospace";
+        document.body.append(result);
+      } catch (error) {
+        const result = document.createElement("pre");
+        result.textContent = String(error);
+        result.style.cssText =
+          "position:fixed;inset:30px;z-index:1000;padding:24px;background:#fff1f2;color:#b42332;white-space:pre-wrap";
+        document.body.append(result);
+      } finally {
+        if (window.__fixtureToken)
+          await fetch(`/__fixture_done?token=${window.__fixtureToken}`);
+      }
+    </script>
+  </body>
+</html>

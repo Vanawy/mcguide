@@ -90,6 +90,7 @@ export function createGuideTransfers(ctx: Context) {
       "candidate-inspection",
       "operation-download",
       "download-current",
+      "operation-unsaved",
       "raise-budget",
       "accept-guide",
     ])
@@ -103,10 +104,17 @@ export function createGuideTransfers(ctx: Context) {
       .map((d) => `Line ${d.span.line}: ${d.message}`)
       .join("\n");
   }
-  function inspect(source: string) {
+  function inspect(source: string, incoming: boolean) {
     el("candidate-inspection").hidden = false;
     el<HTMLTextAreaElement>("candidate-source").value = source;
     el("operation-download").hidden = false;
+    el("operation-download").textContent = incoming
+      ? "Download incoming guide"
+      : "Download guide";
+    el("candidate-inspection").querySelector("summary")!.textContent = incoming
+      ? "Preview incoming source"
+      : "View source";
+    el("operation-download").classList.add("text-button");
     el("operation-download").onclick = () => download(source);
   }
   function clearLocator(identity: ImportIdentity) {
@@ -133,7 +141,7 @@ export function createGuideTransfers(ctx: Context) {
       "download-current",
     ])
       el(id).hidden = true;
-    inspect(raw);
+    inspect(raw, identity.kind !== "current");
     el("operation-status").textContent = "Validating guide…";
     const job = ctx.core.prepare(raw, budget, migrate);
     cancelWork = job.cancel;
@@ -189,6 +197,7 @@ export function createGuideTransfers(ctx: Context) {
             ),
           );
           el("download-current").hidden = false;
+          el("operation-unsaved").hidden = false;
           el("download-current").onclick = () =>
             download(ctx.state().source, ctx.state().filename);
         }
@@ -221,8 +230,13 @@ export function createGuideTransfers(ctx: Context) {
     const dirty = ctx.state().source !== ctx.state().savedSource;
     if (identity.kind !== "current" && dirty) {
       review();
+      el("operation-title").textContent =
+        identity.kind === "shared"
+          ? "Open shared guide?"
+          : "Open incoming guide?";
       el("operation-status").textContent =
-        `${compilation.guide.title} · ${compilation.guide.steps.length} steps. Opening replaces your unsaved source.`;
+        `${compilation.guide.title} · ${compilation.guide.steps.length} steps`;
+      el("operation-unsaved").hidden = false;
       el("download-current").hidden = false;
       el("download-current").onclick = () =>
         download(ctx.state().source, ctx.state().filename);
@@ -323,7 +337,7 @@ export function createGuideTransfers(ctx: Context) {
       job.cancel();
       if (ticket !== sequence) return;
       if (!prepared.compilation.guide) {
-        inspect(source);
+        inspect(source, false);
         diagnostics(prepared.compilation);
         el("operation-status").textContent =
           "Fix current source diagnostics before sharing.";

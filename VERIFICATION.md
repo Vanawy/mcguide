@@ -124,3 +124,39 @@ The complete Rust workspace suite (17 tests), Clippy with warnings denied, and R
 The opt-in `npm --prefix web run test:assets -- --live` successfully downloaded the real Java 26.3 archive directly from Mojang and verified its official checksum and 41,483,720-byte size. The archive remained in memory; no game content entered the repository or release build. A separate attempt to use the renderer's Node entry point for further parsing required absent native graphics peers; no such dependencies were added. Existing browser-side asset preparation remains the renderer path, and complete rendered smoke testing remains unavailable.
 
 Final checks passed: production build/TypeScript, asset unit/state and opt-in live tests, pane/refresh regression, orientation, worker, v2 transport, WASM contract, frontend formatting, design metadata references, and `git diff --check`. The scoped Impeccable layout scan returned no findings. The build contains only the eight static application files; no downloaded client JAR is included.
+
+## Reader, redstone, and disclosure refinements — 2026-12-06
+
+Located an existing Chromium executable and supplied it to Impeccable through
+`IMPECCABLE_BROWSER`; rendered verification is now available. The earlier browser
+limitations above record those earlier passes, not this one.
+
+- The real editor selection fixture reproduced the reported hidden selection.
+  Its rendered pixel check failed before the active-line tint change and passed
+  afterward. Selected text remains visible; occurrence matches use the quieter
+  accent-soft tint.
+- The presentation regression runs the actual `renderLog` source: the baseline
+  produces two wire rows and fails, while the implementation produces one counted
+  row with both property/coordinate variants and all combined instructions.
+  Exhaustive eight-step patterns cover leading/trailing/all-instruction groups
+  and preserve every authored step in order.
+- Three Rust connection tests cover placement crosses/lines/corners, explicit
+  direction/power overrides, repeaters/observers/comparators, stone/glass/slabs/
+  hoppers/trapdoors, blocked upward and downward paths, prior-state removed
+  ghosts, automatic removal guards, and coordinate overflow boundaries. The WASM
+  contract verifies projection and reverse replay without losing automatic intent.
+- The generated trait table matches all 35,723 queried Java 26.3 static states
+  across 1,286 blocks; regeneration/compression matched the committed bytes.
+- Settled, real-browser fixture captures report PASS for combined navigation,
+  retained prose, wire grouping, individual-step toggling, AI tip/full disclosure/
+  About links, and unsaved shared-guide review. Inspected 1440×1000 captures and
+  compact 1024×768 review/About captures. The wire-visual fixture downloaded the
+  official archive through the real browser and rendered connected wire geometry
+  and thumbnails without authored direction properties.
+
+The full 20-test Rust workspace, Clippy with warnings denied, production
+build/TypeScript, WASM, worker, presentation, pane, orientation, asset-acquisition,
+and v2 transport checks passed. The Impeccable layout detector returned no
+findings. The authoring skill and installed copy were updated for concise wire
+syntax; skill validation passed. Mobile visual redesign and circuit/tick power
+simulation remain outside the approved scope.

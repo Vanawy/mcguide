@@ -176,18 +176,21 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
                     pos,
                 ),
                 Some(actual)
-                    if actual.id != guard.id
-                        || guard
-                            .properties
-                            .iter()
-                            .any(|(k, v)| actual.properties.get(k) != Some(v)) =>
+                    if {
+                        let resolved = crate::infer_wire(pos, actual, |p| world.get(&p));
+                        actual.id != guard.id
+                            || guard
+                                .properties
+                                .iter()
+                                .any(|(k, v)| resolved.properties.get(k) != Some(v))
+                    } =>
                 {
                     issues.at(
                         "removal-conflict",
                         format!(
                             "Expected `{}`; found `{}`.",
                             state_label(guard),
-                            state_label(actual)
+                            state_label(&crate::infer_wire(pos, actual, |p| world.get(&p)))
                         ),
                         *span,
                         index,

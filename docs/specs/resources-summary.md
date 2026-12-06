@@ -2,6 +2,19 @@
 
 Status: complete contract approved by the user at Q120 on 2026-12-06, following decisions Q112–Q119 and the Q111 priority decision. Priority 6. Implemented in v2; see [VERIFICATION.md](../../VERIFICATION.md) for automated coverage and remaining browser checks.
 
+## Deferred addition: materials-excluded steps
+
+Requested on 2026-12-06, explicitly deferred. Allow a guide author to mark a
+step as **materials-excluded**, so it does not contribute to needed-material
+calculations while still participating in build replay, previews, instructions,
+and conflict validation. This can describe construction already present before
+the builder starts.
+
+Do not implement or choose source syntax in the current pass. Before implementing,
+specify how exclusion affects peak versus final totals, removals/replacements,
+and later steps that reuse or change excluded blocks, including placeholder
+choices. The current temporary-material toggle remains a separate feature.
+
 ## Requested outcome and inherited scope
 
 Provide a resources button showing requirements across the guide, with an option to exclude temporary resources absent from the completed final build. Reader-selected placeholder replacements must be considered. Current step-change totals remain authored operation counts, not this new summary. The instruction-row quantity/icon refinement is separately approved for v2 in [its design contract](instruction-rows.md).

@@ -3,6 +3,7 @@ import init, {
   block_properties,
   parse_text,
   normalize_block,
+  resolve_connections,
 } from "./generated/mcguide_wasm";
 import type {
   BlockState,
@@ -98,6 +99,23 @@ export async function initializeCore() {
     properties: (id: string) =>
       (block_properties(id) ?? {}) as Record<string, string[]>,
     normalize: (state: BlockState) => normalize_block(state) as BlockState,
+    connections: (snapshot: Snapshot) => {
+      const automatic = (block: Snapshot["blocks"][number]) =>
+        block.state.id === "minecraft:redstone_wire" &&
+        ["north", "east", "south", "west"].some(
+          (key) => !(key in block.state.properties),
+        );
+      if (!snapshot.blocks.some(automatic) && !snapshot.removed.some(automatic))
+        return snapshot;
+      return {
+        ...snapshot,
+        ...(resolve_connections({
+          blocks: snapshot.blocks,
+          added: snapshot.added,
+          removed: snapshot.removed,
+        }) as Pick<Snapshot, "blocks" | "added" | "removed">),
+      };
+    },
   };
 }
 export type Core = Awaited<ReturnType<typeof initializeCore>>;

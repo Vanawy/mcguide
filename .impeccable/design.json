@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T14:19:37.463085+00:00",
+  "generatedAt": "2026-12-06T19:43:53.047975+00:00",
   "title": "Design System: MCGuide",
   "extensions": {
     "colorMeta": {
@@ -481,6 +481,10 @@
       {
         "name": "dialog-single-column",
         "value": "450px"
+      },
+      {
+        "name": "header-wrap",
+        "value": "1120px"
       }
     ],
     "backdrop": {

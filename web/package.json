@@ -15,7 +15,8 @@
     "test:workers": "node scripts/check-workers.mjs",
     "test:orientation": "node --experimental-strip-types scripts/check-orientation.mjs",
     "test:panes": "node --experimental-strip-types scripts/check-panes.mjs",
-    "test:assets": "node --experimental-strip-types scripts/check-official-assets.mjs"
+    "test:assets": "node --experimental-strip-types scripts/check-official-assets.mjs",
+    "test:presentation": "node --experimental-strip-types scripts/check-presentation.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.0",

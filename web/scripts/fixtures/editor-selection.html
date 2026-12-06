@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Editor selection regression</title>
+  </head>
+  <body>
+    <div id="editor" style="width: 540px; height: 360px"></div>
+    <script type="module">
+      import "/src/styles.css";
+      import { createEditor } from "/src/editor.ts";
+      import { EditorView } from "@codemirror/view";
+      const source = Array.from(
+        { length: 3 },
+        (_, n) =>
+          `+ redstone_wire[east=side,west=side,north=none,south=none,power=${12 + n}] @ ${n},0,0`,
+      ).join("\n");
+      createEditor(
+        document.getElementById("editor"),
+        source,
+        { catalog: [], text: (text) => [{ type: "text", text }] },
+        {
+          text: (element, tokens) => {
+            element.textContent = tokens
+              .map((token) => token.text ?? token.label)
+              .join("");
+          },
+        },
+        () => {},
+      );
+      const view = EditorView.findFromDOM(document.querySelector(".cm-editor"));
+      const anchor = source.indexOf("east=side"),
+        head = anchor + "east=side,west=side,".length;
+      view.dispatch({ selection: { anchor, head } });
+      view.focus();
+    </script>
+  </body>
+</html>

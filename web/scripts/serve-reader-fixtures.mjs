@@ -1,0 +1,55 @@
+// Dev-only proxy: hold the fixture's document load until its async assertions
+// finish. Impeccable can then capture the settled real app without a driver API.
+import http from "node:http";
+import { randomUUID } from "node:crypto";
+const pending = new Map();
+const server = http.createServer(async (request, response) => {
+  const url = new URL(request.url, "http://127.0.0.1:5174");
+  if (url.pathname === "/__fixture_done") {
+    pending.get(url.searchParams.get("token"))?.();
+    response.writeHead(200).end("ok");
+    return;
+  }
+  try {
+    const upstream = await fetch(`http://127.0.0.1:5173${request.url}`);
+    const headers = Object.fromEntries(upstream.headers);
+    delete headers["content-length"];
+    delete headers["content-encoding"];
+    if (
+      url.pathname.endsWith("reader-regressions.html") &&
+      headers["content-type"]?.includes("text/html")
+    ) {
+      const token = randomUUID();
+      const html = (await upstream.text())
+        .replace(/<script type="module"/g, '<script type="module" async')
+        .replace(
+          "<body>",
+          `<body><script>window.__fixtureToken=${JSON.stringify(token)}</script>`,
+        );
+      response.writeHead(upstream.status, headers);
+      response.write(html);
+      const timer = setTimeout(
+        () => {
+          pending.delete(token);
+          response.end();
+        },
+        url.searchParams.get("view") === "wire-visual" ? 45000 : 12000,
+      );
+      pending.set(token, () => {
+        clearTimeout(timer);
+        pending.delete(token);
+        response.end();
+      });
+    } else {
+      response.writeHead(upstream.status, headers);
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    }
+  } catch (error) {
+    response.writeHead(502).end(String(error));
+  }
+});
+server.listen(5174, "127.0.0.1", () =>
+  console.log(
+    "Reader fixtures: http://127.0.0.1:5174/scripts/fixtures/reader-regressions.html?view=combined",
+  ),
+);

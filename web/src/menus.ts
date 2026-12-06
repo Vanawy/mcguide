@@ -10,9 +10,7 @@ export function setupApplicationMenus(root: HTMLElement) {
   });
   let active: (typeof entries)[number] | undefined;
   const items = (popup: HTMLElement) => [
-    ...popup.querySelectorAll<HTMLButtonElement>(
-      'button[role^="menuitem"]:not(:disabled)',
-    ),
+    ...popup.querySelectorAll<HTMLElement>('[role^="menuitem"]:not(:disabled)'),
   ];
 
   function close(restoreFocus = false) {
@@ -49,8 +47,8 @@ export function setupApplicationMenus(root: HTMLElement) {
       }
     });
     entry.popup.addEventListener("click", (event) => {
-      const item = (event.target as HTMLElement).closest<HTMLButtonElement>(
-        'button[role^="menuitem"]',
+      const item = (event.target as HTMLElement).closest<HTMLElement>(
+        '[role^="menuitem"]',
       );
       if (item) close(!item.hasAttribute("data-editor-action"));
     });
@@ -85,6 +83,11 @@ export function setupApplicationMenus(root: HTMLElement) {
     const index = buttons.findIndex(
       (button) => button === document.activeElement,
     );
+    if (event.key === " " && buttons[index]?.tagName === "A") {
+      event.preventDefault();
+      buttons[index].click();
+      return;
+    }
     let next: number;
     if (event.key === "ArrowDown") next = (index + 1) % buttons.length;
     else if (event.key === "ArrowUp")

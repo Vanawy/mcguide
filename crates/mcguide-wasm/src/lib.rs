@@ -10,6 +10,14 @@ fn value(data: &impl Serialize) -> Result<JsValue, JsValue> {
         .map_err(|error| JsValue::from_str(&error.to_string()))
 }
 
+/// Reader projection after placeholder substitution, with full neighbor context.
+#[wasm_bindgen]
+pub fn resolve_connections(input: JsValue) -> Result<JsValue, JsValue> {
+    let input: mcguide_core::RenderStates = serde_wasm_bindgen::from_value(input)
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
+    value(&mcguide_core::resolve_connections(input))
+}
+
 /// Invalid source leaves the last valid ECS world untouched.
 #[wasm_bindgen]
 pub fn load_source(source: &str) -> Result<JsValue, JsValue> {

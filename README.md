@@ -14,7 +14,7 @@ A local-first Minecraft Java build-guide viewer and text editor. Guides use expl
 
 AI tools generated substantial portions of the implementation, tests, and documentation under human direction. The selected [0rwx](https://0rwx.com/) level describes human curation of AI-generated work rather than full human review of the generated code.
 
-The app's AI usage link opens the disclosure window, which is also shown on first opening. Continuing remembers the notice on that browser; an updated notice is shown again. The window links to the framework. Local guide files and game assets are processed on your device, and the app does not call an AI service. Optional Open URL contacts the displayed host only after you choose Load; shared links disclose their guide text to anyone holding the link.
+The AI:X icon shows a short, nonblocking AI usage tip, also offered on first opening. **About → AI usage** opens the full disclosure; About also links to GitHub and vanawy.dev. The full window is not shown automatically. The tip remembers the current notice on that browser. Local guide files and game assets are processed on your device, and the app does not call an AI service. Optional Open URL contacts the displayed host only after you choose Load; shared links disclose their guide text to anyone holding the link.
 
 The product specification is [SPEC.md](SPEC.md). The [implementation roadmap](IMPLEMENTATION.md) records current progress.
 
@@ -60,6 +60,10 @@ Choose **Download game assets** to fetch Java 26.3 models and textures directly 
 
 Use the step cards or Previous/Next to navigate. Click the orientation gizmo to snap to a flat view. **Slices** exposes independent axis ranges; **Highlight changes** shows additions and exact removed-state ghosts. Source editing is text-only; Ctrl+Space opens autocomplete. The **Editor** menu exposes history, search, Go to line, folding, and display-only step numbers. **O** toggles the origin marker; **Alt+4** opens Placeholders. **Resources** lists peak requirements with temporary blocks or final-build counts. Counts describe block cells, not inventory/crafting amounts.
 
+**View → Combine instruction-only steps** is on by default. Preparation steps join the next construction step, shown as a range such as **Steps 1–3**; final notes join the last construction step. Every instruction and original source step is retained. Material rows combine different states of the same block, with each state's properties and coordinates in the expanded details.
+
+Prefer concise wire placements such as `+ redstone_wire @ 0,1,0..4,1,0`: omitted directional connections are inferred using Java 26.3 static neighbor rules. Explicit directions override inference. Power defaults to 0 or the authored value; the viewer does not simulate circuits or ticks.
+
 ## Validate and inspect guides
 
 ```sh
@@ -82,6 +86,7 @@ npm --prefix web run test:wasm
 npm --prefix web run test:v2
 npm --prefix web run test:workers
 npm --prefix web run test:assets
+npm --prefix web run test:presentation
 ```
 
 The build produces a static distribution in `web/dist`; serve it over HTTP(S). It bundles JavaScript, WASM, and the renderer's supplemental pack. The optional official game-asset download contacts Mojang directly; cached or local assets work without that download. Local game JARs and guide files are read through browser file APIs. In-place saving is used when available; other browsers download a copy.

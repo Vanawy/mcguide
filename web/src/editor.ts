@@ -357,12 +357,18 @@ export function createEditor(
               color: "var(--muted)",
               fontSize: "13px",
             },
-            ".cm-activeLine": { backgroundColor: "var(--surface-subtle)" },
+            // CodeMirror draws selections below content. An opaque line fill
+            // would cover the selected range while leaving match marks visible.
+            ".cm-activeLine": {
+              backgroundColor:
+                "color-mix(in srgb, var(--border) 25%, transparent)",
+            },
             ".cm-activeLineGutter": {
               backgroundColor: "var(--surface-hover)",
               color: "var(--text)",
             },
             ".cm-cursor": { borderLeftColor: "var(--accent)" },
+            ".cm-selectionMatch": { backgroundColor: "var(--accent-soft)" },
             "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
               backgroundColor: "var(--selection) !important",
             },

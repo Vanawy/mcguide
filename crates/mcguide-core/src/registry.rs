@@ -79,10 +79,23 @@ impl Registry {
             .map(|d| d.1.clone())
             .unwrap_or_default();
         properties.extend(state.properties.clone());
+        // Missing wire directions encode automatic connection intent. Keep that
+        // intent reversible; the renderer projection resolves it from neighbors.
+        if state.id == "minecraft:redstone_wire" {
+            for key in ["north", "east", "south", "west"] {
+                if !state.properties.contains_key(key) {
+                    properties.remove(key);
+                }
+            }
+        }
         BlockState {
             id: state.id.clone(),
             properties,
         }
+    }
+
+    pub(crate) fn default_property(&self, id: &str, key: &str) -> Option<&str> {
+        self.blocks.get(id)?.1.get(key).map(String::as_str)
     }
 
     pub fn reference_kind(&self, id: &str) -> Option<&'static str> {
