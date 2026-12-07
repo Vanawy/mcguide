@@ -76,6 +76,7 @@ pub struct Change {
 #[derive(Clone, Debug)]
 pub struct Step {
     pub title: Option<String>,
+    pub exclude_materials: bool,
     pub description: String,
     pub prose: Vec<SourceText>,
     pub changes: Vec<Change>,
@@ -121,6 +122,7 @@ pub enum TextToken {
 #[derive(Clone, Debug, Serialize)]
 pub struct CompiledStep {
     pub title: String,
+    pub exclude_materials: bool,
     pub description: String,
     pub title_tokens: Vec<TextToken>,
     pub description_tokens: Vec<TextToken>,

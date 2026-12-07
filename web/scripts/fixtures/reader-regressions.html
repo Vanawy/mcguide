@@ -8,6 +8,7 @@
     <div id="app"></div>
     <script type="module">
       import "/src/main.ts";
+      import { EditorView } from "@codemirror/view";
       import { encodeGuide } from "/src/sharing.ts";
       const el = (id) => document.getElementById(id);
       const assert = (condition, message) => {
@@ -41,7 +42,217 @@
           );
           el("next").focus();
         }
-        if (mode === "about") {
+        if (mode === "materials") {
+          const guide = `mcguide 2
+minecraft: 26.3
+title: Already available foundation
+begin
+title: Prepare the site
+exclude-materials: true
+description: Keep the preparation instructions.
+end
+begin
+title: Place the first stone
++ stone @ 0,0,0
+end
+begin
+title: Existing roof blocks
+exclude-materials: true
++ placeholder:roof @ 0,1,0..9,1,0
+end
+begin
+title: Reuse the roof
+- placeholder:roof @ 0,1,0..9,1,0
++ stone @ 0,2,0..9,2,0
+end
+begin
+title: Remove the first stone
+exclude-materials: true
+- stone @ 0,0,0
+end`;
+          location.hash = new URL(await encodeGuide(guide, location.href)).hash;
+          await wait(
+            () =>
+              el("guide-title").textContent ===
+                "Already available foundation" &&
+              el("current-step").textContent.startsWith("Steps 1–2"),
+          );
+          assert(
+            !el("log-title").querySelector(".materials-excluded"),
+            "Excluded preparation must not label normal construction",
+          );
+          assert(
+            el("log-description")
+              .querySelector(".step-instruction-title")
+              .textContent.includes("Step 1"),
+            "Source-step heading retained",
+          );
+          assert(
+            el("log-description").querySelector(".materials-excluded"),
+            "Excluded preparation has its own indication",
+          );
+          el("resources-header").click();
+          await wait(() =>
+            el("resources-status").textContent.includes("Incomplete:"),
+          );
+          assert(
+            el("resource-list").textContent.includes("×11"),
+            "Provisional whole-guide requirement is eleven stone",
+          );
+          assert(
+            el("resource-supplies").textContent.includes(
+              "Unassigned supply: Roof (placeholder:roof)",
+            ),
+            "Zero-cost unassigned supply is separate from required rows",
+          );
+          assert(
+            el("resources-status").textContent.includes("already-available"),
+            "Exclusion accounting is explained",
+          );
+          Object.defineProperty(navigator, "clipboard", {
+            configurable: true,
+            value: {
+              writeText: async () => {
+                throw new DOMException(
+                  "Fixture clipboard denial",
+                  "NotAllowedError",
+                );
+              },
+            },
+          });
+          el("resources-search").value = "no-match";
+          el("resources-search").dispatchEvent(new Event("input"));
+          assert(
+            el("resource-list").textContent === "No matching resources.",
+            "Search affects rows",
+          );
+          assert(
+            !el("resource-supplies").hidden,
+            "Search cannot hide unsettled supply status",
+          );
+          el("resource-copy").click();
+          await wait(() => !el("resource-copy-text").hidden);
+          assert(
+            el("resource-copy-text").value.includes("11 minecraft:stone"),
+            "Copy includes rows hidden by search",
+          );
+          assert(
+            el("resource-copy-text").value.includes(
+              "Unassigned supply: Roof (placeholder:roof)",
+            ),
+            "Copy includes supply note and identity",
+          );
+          assert(
+            el("resource-copy-text").value.includes("Incomplete:"),
+            "Copy includes completeness status",
+          );
+          el("resources-search").value = "";
+          el("resources-search").dispatchEvent(new Event("input"));
+          const editorView = EditorView.findFromDOM(
+            el("editor").querySelector(".cm-editor"),
+          );
+          const validSource = editorView.state.doc.toString();
+          editorView.dispatch({
+            changes: {
+              from: editorView.state.doc.length,
+              insert: "\ninvalid outside step",
+            },
+          });
+          await wait(
+            () =>
+              el("validation-status").textContent.includes("error") &&
+              el("resources-status").textContent.includes("last valid guide"),
+          );
+          assert(
+            el("resource-list").textContent.includes("×11"),
+            "Invalid source retains last valid counts",
+          );
+          assert(
+            !el("resource-supplies").hidden,
+            "Stale counts retain their unresolved supply note",
+          );
+          editorView.dispatch({
+            changes: {
+              from: 0,
+              to: editorView.state.doc.length,
+              insert: validSource,
+            },
+          });
+          await wait(
+            () =>
+              el("validation-status").textContent === "Guide is valid" &&
+              !el("resources-status").textContent.includes("last valid guide"),
+          );
+          el("resources-temporary").checked = false;
+          el("resources-temporary").dispatchEvent(new Event("change"));
+          await wait(() => el("resource-list").textContent.includes("×10"));
+          assert(
+            el("resources-status").textContent.includes("Incomplete:"),
+            "Final-only mode retains relevant uncertainty",
+          );
+          el("resources-close").click();
+          el("next").click();
+          await wait(() =>
+            el("log-title")
+              .querySelector(".materials-excluded")
+              ?.textContent.includes("Step 3"),
+          );
+          assert(
+            el("change-list").textContent.includes("×10"),
+            "Exclusion retains authored instruction quantities",
+          );
+          el("placeholders-toggle").click();
+          const row = document.querySelector(
+            '.placeholder-row[data-id="placeholder:roof"]',
+          );
+          [...row.querySelectorAll("button")]
+            .find((button) => button.textContent.includes("Choose"))
+            .click();
+          el("block-search").value = "minecraft:stone";
+          el("block-search").dispatchEvent(new Event("input"));
+          [...el("block-results").querySelectorAll("button")]
+            .find((button) => button.title === "minecraft:stone")
+            .click();
+          await wait(() => !el("block-picker").open);
+          el("resources-header").click();
+          await wait(
+            () =>
+              el("resources-status").textContent.includes("Final build") &&
+              !el("resources-status").textContent.includes("Incomplete:"),
+          );
+          assert(
+            el("resource-supplies").hidden,
+            "Resolved supply note disappears",
+          );
+          assert(
+            el("resource-list").textContent.includes(
+              "No additional block requirements",
+            ),
+            "Final-build supplied credit covers all retained stone",
+          );
+          el("resources-temporary").checked = true;
+          el("resources-temporary").dispatchEvent(new Event("change"));
+          await wait(() => el("resource-list").textContent.includes("×1"));
+          assert(
+            !el("resources-status").textContent.includes("Incomplete:"),
+            "Resolved whole-guide counts are complete",
+          );
+          const capture = new URLSearchParams(location.search).get("capture");
+          if (capture === "unassigned") {
+            el("resources-close").click();
+            el("placeholder-reset").click();
+            el("resources-header").click();
+            await wait(() =>
+              el("resources-status").textContent.includes("Incomplete:"),
+            );
+          } else if (capture === "labels") {
+            el("resources-close").click();
+            el("previous").click();
+            await wait(() =>
+              el("current-step").textContent.startsWith("Steps 1–2"),
+            );
+          }
+        } else if (mode === "about") {
           el("ai-disclosure-link").click();
           assert(
             !el("ai-usage-tip").hidden,

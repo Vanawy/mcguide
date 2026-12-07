@@ -241,6 +241,8 @@ export function createEditor(
           "end",
           "title:",
           "description:",
+          "exclude-materials: true",
+          "exclude-materials: false",
           "name:",
           "requested-budget:",
         ].map((label) => ({
@@ -256,7 +258,7 @@ export function createEditor(
       if (stream.match(/\b(begin|end)\b/)) return "keyword";
       if (
         stream.match(
-          /\b(mcguide|minecraft|title|description|name|requested-budget)\b/,
+          /\b(mcguide|minecraft|title|description|name|requested-budget|exclude-materials)\b/,
         )
       )
         return "propertyName";

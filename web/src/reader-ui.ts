@@ -435,6 +435,9 @@ export function createReaderUI(ctx: Context) {
       query = el<HTMLInputElement>("resources-search").value.toLowerCase(),
       temporary = el<HTMLInputElement>("resources-temporary").checked;
     list.replaceChildren();
+    const supplies = el("resource-supplies");
+    supplies.replaceChildren();
+    supplies.hidden = true;
     el<HTMLButtonElement>("resource-copy").disabled = !state.guide || !report;
     if (!state.guide) {
       el("resources-status").textContent = "No validated guide yet.";
@@ -447,13 +450,22 @@ export function createReaderUI(ctx: Context) {
     const stale = state.pending || state.source !== state.lastValid;
     el("resources-status").textContent = [
       temporary
-        ? "Whole guide · peak block counts. Assumes removed blocks are reused."
-        : "Final build · block counts.",
+        ? "Whole guide · additional block requirements. Assumes removed blocks are reused."
+        : "Final build · additional block requirements after supplied stock is credited.",
+      state.guide.steps.some((step) => step.exclude_materials)
+        ? "Materials-excluded steps use already-available blocks; repeated placements reuse stock."
+        : "",
       report.incomplete ? "Incomplete: some choices are unassigned." : "",
       stale ? "Showing the last valid guide." : "",
     ]
       .filter(Boolean)
       .join(" ");
+    for (const supply of report.unassigned_supplies) {
+      const note = document.createElement("p");
+      note.textContent = `Unassigned supply: ${supply.label} (${supply.id}) — choose a block in Placeholders to check reuse.`;
+      supplies.append(note);
+    }
+    supplies.hidden = !report.unassigned_supplies.length;
     for (const item of orderedRows().filter((r) =>
       `${r.label} ${r.id}`.toLowerCase().includes(query),
     )) {
@@ -480,7 +492,9 @@ export function createReaderUI(ctx: Context) {
     if (!list.childElementCount)
       list.textContent = report.rows.length
         ? "No matching resources."
-        : "No block requirements for this mode.";
+        : report.incomplete
+          ? "No additional requirements currently counted. Resolve unassigned supplies to check the totals."
+          : "No additional block requirements for this mode.";
   }
   async function renderResources() {
     if (!el<HTMLDialogElement>("resources-dialog").open) return;
@@ -535,6 +549,10 @@ export function createReaderUI(ctx: Context) {
       ...orderedRows().map(
         (r) =>
           `${r.quantity} ${r.id} — ${r.label}${r.unassigned ? " (unassigned)" : ""}`,
+      ),
+      ...report.unassigned_supplies.map(
+        (supply) =>
+          `Unassigned supply: ${supply.label} (${supply.id}) — choose a block to check reuse.`,
       ),
     ].join("\n");
     void copyText(text)

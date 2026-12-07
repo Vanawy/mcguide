@@ -18,4 +18,4 @@ pub use parser::parse;
 pub use reader::{ReaderChoice, ReaderChoices, normalize_choices, project_reader_states};
 pub use references::text_tokens;
 pub use registry::{CatalogEntry, Registry, registry};
-pub use resources::{ResourceCount, ResourceSummary, resource_summary};
+pub use resources::{ResourceCount, ResourceSummary, ResourceSupply, resource_summary};

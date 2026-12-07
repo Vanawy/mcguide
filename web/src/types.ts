@@ -20,6 +20,7 @@ export type TextToken =
     };
 export interface Step {
   title: string;
+  exclude_materials: boolean;
   description: string;
   title_tokens: TextToken[];
   description_tokens: TextToken[];
@@ -60,6 +61,7 @@ export type ReaderChoice =
 export type ReaderChoices = Record<string, ReaderChoice>;
 export interface ResourceSummary {
   rows: { id: string; label: string; quantity: number; unassigned: boolean }[];
+  unassigned_supplies: { id: string; label: string }[];
   incomplete: boolean;
 }
 export interface PreparedGuide {

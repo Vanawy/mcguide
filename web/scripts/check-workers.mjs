@@ -133,6 +133,40 @@ try {
   await assert.rejects(canceled.result, { name: "AbortError" });
   assert.equal((await core.select(0)).blocks.length, 1);
 
+  const excludedSource =
+    source.replace("begin\n", "begin\nexclude-materials: true\n") +
+    "\nbegin\n- placeholder:deck @ 0,0,0..2,0,0\n+ stone @ 0,1,0..2,1,0\nend";
+  const excluded = core.prepare(excludedSource);
+  assert.equal(
+    (await excluded.result).compilation.guide.steps[0].exclude_materials,
+    true,
+  );
+  excluded.activate();
+  const supply = await core.resources({}, true);
+  assert.equal(supply.rows[0].quantity, 3);
+  assert.equal(supply.incomplete, true);
+  assert.deepEqual(supply.unassigned_supplies, [
+    { id: "placeholder:deck", label: "Deck" },
+  ]);
+  const reused = await core.resources(
+    {
+      "placeholder:deck": {
+        kind: "block",
+        state: { id: "minecraft:stone", properties: {} },
+      },
+    },
+    true,
+  );
+  assert.equal(reused.rows.length, 0);
+  assert.equal(reused.incomplete, false);
+  assert.equal((await core.select(0)).changes[0].count, 3);
+  assert.equal((await core.select(1)).blocks.length, 3);
+  assert.equal(
+    (await core.select(0)).blocks.length,
+    3,
+    "Exclusion leaves reversible replay intact",
+  );
+
   const wires = core.prepare(
     "mcguide 2\nminecraft: 26.3\nbegin\n+ redstone_wire[power=1] @ 0,0,0\n+ redstone_wire[power=4] @ 0,0,-1\n+ placeholder:neighbor @ 1,0,0\nend\nbegin\n- redstone_wire @ 0,0,0;0,0,-1\n- placeholder:neighbor @ 1,0,0\nend",
   );

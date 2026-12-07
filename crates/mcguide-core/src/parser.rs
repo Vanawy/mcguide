@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 struct OpenStep {
     step: Step,
     description: Option<Vec<SourceText>>,
+    exclusion_seen: bool,
 }
 
 pub fn parse(source: &str) -> ParseResult {
@@ -75,6 +76,7 @@ pub fn parse(source: &str) -> ParseResult {
                 current = Some(OpenStep {
                     step: Step {
                         title: None,
+                        exclude_materials: false,
                         description: String::new(),
                         prose: Vec::new(),
                         changes: Vec::new(),
@@ -82,6 +84,7 @@ pub fn parse(source: &str) -> ParseResult {
                         end_line: index + 1,
                     },
                     description: None,
+                    exclusion_seen: false,
                 });
             }
             continue;
@@ -143,6 +146,31 @@ pub fn parse(source: &str) -> ParseResult {
                         "A step may have one `title:` field.",
                         span,
                     ));
+                }
+            } else if let Some(value) = line.strip_prefix("exclude-materials:") {
+                if version != 2 {
+                    diagnostics.push(diagnostic(
+                        "exclude-materials-version",
+                        "`exclude-materials:` requires format 2; migrate the guide first.",
+                        span,
+                    ));
+                }
+                if open.exclusion_seen {
+                    diagnostics.push(diagnostic(
+                        "duplicate-exclude-materials",
+                        "A step may have one `exclude-materials:` field.",
+                        span,
+                    ));
+                }
+                open.exclusion_seen = true;
+                match value.trim() {
+                    "true" => open.step.exclude_materials = true,
+                    "false" => open.step.exclude_materials = false,
+                    _ => diagnostics.push(diagnostic(
+                        "exclude-materials-value",
+                        "`exclude-materials:` must be `true` or `false`.",
+                        span,
+                    )),
                 }
             } else if let Some(value) = line.strip_prefix("description:") {
                 open.description = Some(if value.trim().is_empty() {

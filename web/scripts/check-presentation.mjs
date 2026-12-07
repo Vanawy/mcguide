@@ -162,6 +162,20 @@ vm.runInContext(
   }).outputText,
   context,
 );
+// Only the flagged original member is labeled inside a mixed combined card.
+guide.steps[0].exclude_materials = true;
+vm.runInContext("renderLog();", context);
+assert.ok(
+  elements.get("log-description").textContent.includes("Materials excluded"),
+);
+assert.ok(
+  !elements.get("log-title").textContent.includes("Materials excluded"),
+);
+guide.steps[1].exclude_materials = true;
+vm.runInContext("renderLog();", context);
+assert.ok(
+  elements.get("log-title").textContent.includes("Step 2 · Materials excluded"),
+);
 const rows = elements.get("change-list").children;
 assert.equal(
   rows.length,

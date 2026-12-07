@@ -401,13 +401,25 @@ async function start() {
     if (!group) return;
     const step = guide.steps[group.change];
     assets.text(element("log-title"), step.title_tokens);
+    function exclusionLabel(index: number, includeStep = false) {
+      const label = document.createElement("span");
+      label.className = "materials-excluded";
+      label.textContent = `${includeStep ? `Step ${index + 1} · ` : ""}Materials excluded`;
+      label.title =
+        "Additions use already-available blocks. Removed blocks remain reusable.";
+      return label;
+    }
+    if (step.exclude_materials)
+      element("log-title").append(exclusionLabel(group.change, true));
     const description = element("log-description");
     description.replaceChildren();
     for (let index = group.start; index <= group.end; index++) {
       const part = guide.steps[index];
       if (
         index !== group.change &&
-        (part.description_tokens.length || part.title !== `Step ${index + 1}`)
+        (part.description_tokens.length ||
+          part.title !== `Step ${index + 1}` ||
+          part.exclude_materials)
       ) {
         const heading = document.createElement("h3");
         heading.className = "step-instruction-title";
@@ -421,6 +433,7 @@ async function start() {
           assets.text(label, part.title_tokens);
           heading.append(label);
         }
+        if (part.exclude_materials) heading.append(exclusionLabel(index));
         description.append(heading);
       }
       if (part.description_tokens.length) {

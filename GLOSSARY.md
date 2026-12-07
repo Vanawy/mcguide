@@ -11,6 +11,6 @@ material requirements. Its blocks and instructions remain part of the build.
 _Avoid_: Skipped step, invisible step
 
 **Already-available blocks**:
-Blocks supplied by a materials-excluded step, requiring no additional materials.
+Blocks supplied when a materials-excluded step is reached, requiring no additional materials.
 They can be reused after removal under the guide's reusable-block assumption.
 _Avoid_: Free blocks, ignored blocks

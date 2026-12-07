@@ -2,19 +2,17 @@
 
 Status: complete contract approved by the user at Q120 on 2026-12-06, following decisions Q112–Q119 and the Q111 priority decision. Priority 6. Implemented in v2; see [VERIFICATION.md](../../VERIFICATION.md) for automated coverage and remaining browser checks.
 
-## Deferred addition: materials-excluded steps
+## Materials-excluded steps — approved extension
 
-Requested on 2026-12-06, explicitly deferred. Allow a guide author to mark a
-step as **materials-excluded**, so it does not contribute to needed-material
-calculations while still participating in build replay, previews, instructions,
-and conflict validation. This can describe construction already present before
-the builder starts.
-
-The user has now requested grilling followed by implementation. Accepted decisions
-and remaining questions are recorded in [the exclusion contract](exclude-materials.md).
-The original resource-counting contract below remains the baseline until the
-exclusion rules are confirmed. The current temporary-material toggle remains a
-separate control.
+Optional format-2 `exclude-materials: true` steps introduce already-available
+blocks while retaining replay, validation, previews, and instruction quantities.
+The [exclusion contract](exclude-materials.md), approved on 2026-12-07 and
+implemented locally, extends the counting rules below: reuse stock before
+supplying shortfalls, retain chronological additional needs in whole-guide mode,
+and credit actual supplied stock against final-build counts. Relevant unresolved
+stock can make totals incomplete even without a positive unresolved requirement.
+The temporary-material toggle remains a separate control. Guides without the
+field retain the original peak/final contract below.
 
 ## Requested outcome and inherited scope
 

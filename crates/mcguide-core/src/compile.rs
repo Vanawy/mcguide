@@ -249,6 +249,7 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
         }
         steps.push(CompiledStep {
             title,
+            exclude_materials: step.exclude_materials,
             title_tokens,
             description: step.description,
             description_tokens,

@@ -24,7 +24,7 @@ end
 
 `begin` and `end` occupy their own lines and do not nest. At least one step is required. Step numbers are inferred from source order; never write badge text such as `#step1` after `begin`. The editor displays these labels without including them in the file.
 
-Inside a step, optional `title:` precedes optional `description:`. Its same-line remainder starts description text. Ordinary following lines remain description until `end`; change lines and whole-line `#` comments are excluded. Blank description lines retain paragraph boundaries. Once description starts, apparent fields such as `name: example` or `title: reminder` are prose. A step may be instruction-only or empty. Comments start with `#` after optional indentation; inline `#` is ordinary content.
+Inside a step, optional `title:` and `exclude-materials:` precede optional `description:`. Its same-line remainder starts description text. Ordinary following lines remain description until `end`; change lines and whole-line `#` comments are excluded. Blank description lines retain paragraph boundaries. Once description starts, apparent fields such as `name: example` or `title: reminder` are prose. A step may be instruction-only or empty. Comments start with `#` after optional indentation; inline `#` is ordinary content.
 
 Escape an otherwise reserved description line with one leading backslash:
 
@@ -37,6 +37,28 @@ end
 ```
 
 The viewer removes that structural escape. Other backslashes remain literal except coordinate-reference escapes below. Text is displayed as text; HTML, scripts, external images, and executable commands are not supported.
+
+## Already-available materials
+
+Optional step-level `exclude-materials: true` or `false` defaults to false. Use
+exactly one field before `description:`; other values and duplicates are errors.
+The field applies only to its own step and requires format 2. After description
+starts, an apparent `exclude-materials:` line is ordinary prose.
+
+```text
+begin
+title: Existing foundation
+exclude-materials: true
++ stone @ 0,0,0..4,0,2
+end
+```
+
+Excluded additions represent blocks the builder already has. Replay, conflicts,
+highlights, previews, and authored instruction quantities are unchanged. Resources
+reuses stock released by removals before obtaining more; excluded steps supply
+only shortfalls. Supply becomes available when the step is reached, never reducing
+earlier needs. Repeated excluded placements reuse stock rather than multiply it.
+Instruction-only and removal-only excluded steps introduce no stock.
 
 ## Changes and coordinate ranges
 
@@ -96,7 +118,7 @@ Material references `[id]` work in document/step titles and descriptions. Bare I
 
 Prefix a numeric candidate with `\` to display it literally: `\@1,2,3`. Exactly one backslash is consumed, so `\\@1,2,3` displays one backslash and the literal coordinates. This also escapes malformed numeric candidates. Coordinate actions highlight cells/empty regions independently of change overlays, keep the camera until Frame reference is chosen, and respect slices. They are disabled when current source is invalid/pending.
 
-The Resources summary reports block-cell counts, not inventory/crafting/stack amounts. Include temporary uses per-resolved-ID peak live counts assuming removed blocks can be reused; disabling it reports final live counts. Properties are ignored for totals, contributions merge before peaks, None contributes zero, and relevant unassigned IDs mark the list incomplete.
+The Resources summary reports additional block-cell requirements, not inventory/crafting/stack amounts. Include temporary counts all additional stock needed chronologically, assuming removed blocks can be reused. Disabling it credits actual already-available supply against final live counts, regardless of which cells survive. Without excluded additions these are the original peak/final counts. Pool by resolved block ID, ignoring properties; None contributes nothing. Unassigned requirements or stock that may affect reuse mark totals incomplete; zero-cost unassigned supplies appear separately and are included in Copy list.
 
 ## Version 1 and migration
 

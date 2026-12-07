@@ -21,3 +21,19 @@ All contracts were approved through Q128 on 2026-12-06. Work followed the agreed
 5. **Tooling and verification:** portable format-2 AI skill, Rust-backed CLI/helper, shipped examples, Rust regressions, production WASM checks, transport/URL/filename checks, TypeScript, and static build. See [VERIFICATION.md](VERIFICATION.md) for evidence and outstanding real-browser checks.
 
 No commit or push is authorized by implementation approval. Rendered review and actual browser interaction checks remain outstanding because the computer-use browser host is unavailable.
+
+
+## Materials-excluded steps — implemented locally
+
+Approved on 2026-12-07 after the Q1–Q11 interview. Optional step-level
+`exclude-materials:` now passes through shared Rust parsing/compilation to the
+browser. Resources calculates chronological additional stock and final-build
+credits, preserving reusable stock and original source-step attribution. Relevant
+unassigned stock has separate notes in Resources/Copy list; multiple interacting
+unassigned supplies remain conservatively incomplete until resolved.
+
+Editor completion, portable authoring guidance, regression cases, and rendered
+Resources/combined-step checks cover the extension. See the
+[contract](docs/specs/exclude-materials.md) and [verification](VERIFICATION.md).
+The separately reported [error-feedback issue](docs/specs/error-feedback.md)
+remains pending.

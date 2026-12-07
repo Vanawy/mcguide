@@ -13,6 +13,11 @@ Use the Impeccable skill launcher with an installed Chromium executable; set
 python web/scripts/check-reader-captures.py /tmp/reader-combined/1440x1000.png
 ```
 
+Views: `materials` checks exclusion metadata, mixed-card source attribution, stock
+counts in both modes, unresolved supply notes, full-copy fallback under search,
+and live mapping refresh. Add `capture=unassigned` or `capture=labels` to capture
+those final states after the same assertions.
+
 Views: `tip` checks the nonblocking first-visit notice; `about` checks icon/full
 disclosure, dismissal/focus recovery, and About links; `combined` checks material
 rows, all merged prose, step ranges/navigation, and toggling back to individual

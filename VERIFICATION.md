@@ -192,3 +192,41 @@ Checkpoint `e15056d` records the reader refinements before these review fixes.
 The 22-test Rust workspace, Clippy with warnings denied, Rust formatting,
 production build/TypeScript, WASM/worker/presentation/pane/orientation/asset/v2
 checks passed. The build retains its existing large-JavaScript-chunk advisory.
+
+## Materials-excluded steps — 2026-12-07
+
+The complete exclusion contract, including Q11's separate supply note, was
+approved with “go for it” and implemented. The checks below were completed before
+publication; the user subsequently authorized commit, push, and deployment.
+
+- `cargo test --workspace --locked` passes all 30 integration tests, including
+  eight new exclusion tests. They cover field/default/value/duplicate/version
+  rules and literal legacy prose migration; chronological availability; repeated
+  reuse and final credits; state replacements/coalescing/occupancy; mapping/None;
+  zero-cost unresolved stock, normal temporary stock affecting later supply,
+  three-way unresolved interactions, and 500 entirely supplied placeholders.
+- Production build/TypeScript, WASM, actual worker, v2 transport, and presentation
+  checks pass. The worker regression checks serialized exclusion metadata,
+  provisional supply notes, resolved zero additional needs, unchanged operation
+  quantities, and reversible selection. The presentation harness verifies that
+  excluded preparation cannot label normal construction in a mixed card.
+- Rendered Chromium fixtures pass at 1440×1000 and 600×850. Actual app assertions
+  cover both count modes, source-specific indicators, live placeholder changes,
+  unresolved notes, full-copy clipboard fallback under search, and empty totals.
+  The final wide run additionally edits source invalid and restores it, verifying
+  last-valid counts and notes with the stale status. Inspected captures are in
+  `/tmp/mcguide-materials-wide`, `/tmp/mcguide-materials-labels`,
+  `/tmp/mcguide-materials-narrow`, and `/tmp/mcguide-materials-final`.
+- Rust formatting, scoped frontend Prettier, and `git diff --check` pass. The
+  format reference, authoring skill, product/specification, and implementation
+  roadmap describe the extension. Game assets were not downloaded for these
+  captures; they verify instructions/Resources, not newly textured rendering.
+
+Several interacting unassigned stock histories conservatively keep counts
+incomplete until resolved; equal pairwise totals cannot establish independence.
+Purely supplied builds require no additional blocks, and fixed early supplies
+left in place do not introduce a missing-choice warning. Guides without the
+field retain the existing peak/final model.
+
+The green error-toast design issue remains separately recorded in
+[its follow-up](docs/specs/error-feedback.md); error handling was not changed.
