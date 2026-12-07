@@ -13,6 +13,11 @@ Use the Impeccable skill launcher with an installed Chromium executable; set
 python web/scripts/check-reader-captures.py /tmp/reader-combined/1440x1000.png
 ```
 
+Views: `editor` checks blue description scope, field-like prose, menu commenting,
+Mod-/ on current/selected lines, indentation, undo/redo, focus, and search-field
+isolation. Capture each viewport in a separate invocation: fixture first-visit
+checks require a fresh profile.
+
 Views: `materials` checks exclusion metadata, mixed-card source attribution, stock
 counts in both modes, unresolved supply notes, full-copy fallback under search,
 and live mapping refresh. Add `capture=unassigned` or `capture=labels` to capture

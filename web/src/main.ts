@@ -698,6 +698,7 @@ async function start() {
     ["editor-redo", "redo"],
     ["editor-find", "find"],
     ["editor-line", "line"],
+    ["editor-comment", "comment"],
     ["fold-all", "fold"],
     ["unfold-all", "unfold"],
   ] as const) {
@@ -714,6 +715,7 @@ async function start() {
       "editor-redo",
       "editor-find",
       "editor-line",
+      "editor-comment",
     ]) {
       const kbd = element(id).querySelector("kbd");
       if (kbd) kbd.textContent = kbd.textContent!.replace("Ctrl", "Cmd");

@@ -18,6 +18,7 @@ import {
   redo,
   undoDepth,
   redoDepth,
+  toggleLineComment,
 } from "@codemirror/commands";
 import {
   searchKeymap,
@@ -47,6 +48,7 @@ import { setDiagnostics } from "@codemirror/lint";
 import type { Core } from "./core";
 import type { Assets } from "./assets";
 import type { CatalogEntry, Diagnostic } from "./types";
+import { descriptionLines } from "./editor-description";
 
 interface MaterialCompletion extends Completion {
   material?: CatalogEntry;
@@ -105,6 +107,36 @@ export function createEditor(
       return transaction.docChanged ||
         transaction.effects.some((e) => e.is(badgeRefresh))
         ? badges(transaction.state)
+        : value;
+    },
+    provide: (field) => EditorView.decorations.from(field),
+  });
+  function proseDecorations(state: EditorState) {
+    const ranges = [];
+    for (const line of descriptionLines(state.doc)) {
+      ranges.push(
+        Decoration.line({
+          class: "cm-description-line",
+          attributes: {
+            title: "Description text — step fields here are prose.",
+          },
+        }).range(line.from),
+      );
+      if (line.bodyFrom < line.to)
+        ranges.push(
+          Decoration.mark({ class: "cm-description-text" }).range(
+            line.bodyFrom,
+            line.to,
+          ),
+        );
+    }
+    return Decoration.set(ranges, true);
+  }
+  const proseField = StateField.define<DecorationSet>({
+    create: proseDecorations,
+    update(value, transaction) {
+      return transaction.docChanged
+        ? proseDecorations(transaction.state)
         : value;
     },
     provide: (field) => EditorView.decorations.from(field),
@@ -253,6 +285,7 @@ export function createEditor(
     return null;
   }
   const language = StreamLanguage.define({
+    languageData: { commentTokens: { line: "#" } },
     token(stream) {
       if (stream.sol() && stream.match(/^\s*#.*/)) return "comment";
       if (stream.match(/\b(begin|end)\b/)) return "keyword";
@@ -291,6 +324,7 @@ export function createEditor(
         drawSelection(),
         history(),
         badgeField,
+        proseField,
         language,
         syntaxHighlighting(defaultHighlightStyle),
         highlightActiveLine(),
@@ -329,6 +363,7 @@ export function createEditor(
           ],
         }),
         keymap.of([
+          { key: "Mod-/", run: toggleLineComment, preventDefault: true },
           ...defaultKeymap,
           ...historyKeymap,
           ...searchKeymap,
@@ -368,6 +403,17 @@ export function createEditor(
             ".cm-activeLineGutter": {
               backgroundColor: "var(--surface-hover)",
               color: "var(--text)",
+            },
+            ".cm-description-line": {
+              backgroundColor:
+                "color-mix(in srgb, var(--axis-z) 6%, transparent)",
+            },
+            ".cm-description-line.cm-activeLine": {
+              backgroundColor:
+                "color-mix(in srgb, var(--axis-z) 9%, transparent)",
+            },
+            ".cm-description-text, .cm-description-text span": {
+              color: "var(--axis-z)",
             },
             ".cm-cursor": { borderLeftColor: "var(--accent)" },
             ".cm-selectionMatch": { backgroundColor: "var(--accent-soft)" },
@@ -419,7 +465,9 @@ export function createEditor(
       badgesVisible = visible;
       view.dispatch({ effects: badgeRefresh.of(null) });
     },
-    command(name: "undo" | "redo" | "find" | "line" | "fold" | "unfold") {
+    command(
+      name: "undo" | "redo" | "find" | "line" | "fold" | "unfold" | "comment",
+    ) {
       view.focus();
       ({
         undo,
@@ -428,6 +476,7 @@ export function createEditor(
         line: gotoLine,
         fold: foldAll,
         unfold: unfoldAll,
+        comment: toggleLineComment,
       })[name](view);
     },
     history() {

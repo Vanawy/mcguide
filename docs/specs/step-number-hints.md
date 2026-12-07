@@ -60,6 +60,7 @@ Add Editor alongside File, View, and Assets using existing menu styling and keyb
 | ----------------- | ------------------------------------- |
 | History           | Undo; Redo, disabled when unavailable |
 | Navigation/search | Find/Replace…; Go to line…            |
+| Editing           | Toggle line comment (Ctrl+/; Cmd+/ on Mac) |
 | Folding           | Fold all; Unfold all                  |
 | Display           | Checked Step numbers toggle           |
 
@@ -99,3 +100,21 @@ The installed CodeMirror supports display-only inline widgets/decorations with n
 Current menus are File/View/Assets. Source has Fold-all, Unfold-all, and Close buttons. Installed CodeMirror already provides history, Find with replacement controls, Go to line, and folding keymaps, though the app currently exposes only fold/unfold wrappers. The menu helper currently restores trigger focus after an action, which can steal focus from search/go-to controls opened during that action. Q127 explicitly settles the desired behavior rather than inheriting that focus bug into Editor.
 
 Sources: [editor](../../web/src/editor.ts), [current-source validation/navigation/keys](../../web/src/main.ts), [layout](../../web/src/layout.ts), [menu helper](../../web/src/menus.ts), [parser](../../crates/mcguide-core/src/parser.rs), and installed CodeMirror view/commands/search/language types and implementation. These are read-only source/API findings; no feature code or runtime accessibility/browser checks have been produced.
+
+
+## Description scope and line comments — 2026-12-07 follow-up
+
+The user requested clearer description highlighting after field-like prose was
+mistaken for active metadata. Highlight current description prose blue with a
+translucent blue line tint, including apparent fields after `description:`.
+Preserve distinct syntax for actual metadata, changes, and whole-line comments;
+changes and comments do not end description scope. Escaped reserved lines remain
+prose, and `end` resets scope. Highlight current invalid drafts without depending
+on the last valid compiled guide. Explain the boundary in the Source pane, and
+keep selections visible over the description tint.
+
+Add Editor → Toggle line comment with Ctrl+/ (Cmd+/ on Mac), backed by
+CodeMirror's line-comment command and the format's `#` marker. With no selection,
+toggle the current line; with a selection, toggle the selected lines. Preserve
+indentation, editor focus/selection, and undo/redo. The shortcut edits only from
+the editor content, yielding to Find and other text fields.

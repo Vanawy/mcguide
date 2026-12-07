@@ -15,6 +15,7 @@ export function enhanceLayout(html: string) {
     <div class="app-menu"><button id="editor-menu-trigger" class="menu-trigger" data-menu-trigger="editor-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="editor-menu">Editor</button><div id="editor-menu" class="menu-popup" role="menu" aria-label="Editor" hidden>
     <button id="editor-undo" role="menuitem" data-editor-action>Undo<kbd>Ctrl Z</kbd></button><button id="editor-redo" role="menuitem" data-editor-action>Redo<kbd>Ctrl Shift Z</kbd></button>
     <hr class="menu-separator" role="separator"><button id="editor-find" role="menuitem" data-editor-action>Find/Replace…<kbd>Ctrl F</kbd></button><button id="editor-line" role="menuitem" data-editor-action>Go to line…<kbd>Ctrl Alt G</kbd></button>
+    <hr class="menu-separator" role="separator"><button id="editor-comment" role="menuitem" data-editor-action aria-keyshortcuts="Control+/ Meta+/">Toggle line comment<kbd>Ctrl /</kbd></button>
     <hr class="menu-separator" role="separator"><button id="fold-all" role="menuitem" data-editor-action>Fold all<kbd>Ctrl Alt [</kbd></button><button id="unfold-all" role="menuitem" data-editor-action>Unfold all<kbd>Ctrl Alt ]</kbd></button>
     ${menuToggleMarkup({ id: "step-numbers", label: "Step numbers", checked: true, controls: "editor" })}</div></div>`),
   );
@@ -62,6 +63,13 @@ export function enhanceLayout(html: string) {
       ),
     );
   const source = root.querySelector("#source-panel")!;
+  source
+    .querySelector("#editor")!
+    .before(
+      fragment(
+        '<p class="editor-description-hint"><span>Description text is blue.</span> Put step fields before <code>description:</code></p>',
+      ),
+    );
   const authoring = document.createElement("aside");
   authoring.className = "authoring-panels";
   source.before(authoring);

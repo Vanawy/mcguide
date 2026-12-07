@@ -42,7 +42,148 @@
           );
           el("next").focus();
         }
-        if (mode === "materials") {
+        if (mode === "editor") {
+          const guide = `mcguide 2
+minecraft: 26.3
+title: Source editor clarity
+begin
+title: Step fields go before description
+exclude-materials: false
+description: Inline instructions are description text.
+exclude-materials: true
+More description text.
+\\end
+\\# Visible comment-like prose.
+# An actual source comment.
+  + stone @ 0,0,0
+end
+begin
+title: Next step fields are metadata again
+description: Final instructions.
+end`;
+          location.hash = new URL(await encodeGuide(guide, location.href)).hash;
+          await wait(
+            () =>
+              el("guide-title").textContent === "Source editor clarity" &&
+              el("validation-status").textContent === "Guide is valid",
+          );
+          const view = EditorView.findFromDOM(
+            el("editor").querySelector(".cm-editor"),
+          );
+          const initial = view.state.doc.toString();
+          const sourceLine = (text) =>
+            [...document.querySelectorAll(".cm-line")].find((line) =>
+              line.textContent.includes(text),
+            );
+          assert(
+            sourceLine("exclude-materials: true").classList.contains(
+              "cm-description-line",
+            ),
+            "Apparent fields after description must look like prose",
+          );
+          assert(
+            !sourceLine("exclude-materials: false").classList.contains(
+              "cm-description-line",
+            ),
+            "Actual step metadata retains syntax coloring",
+          );
+          const proseSpan = sourceLine("exclude-materials: true").querySelector(
+            ".cm-description-text",
+          );
+          assert(
+            proseSpan &&
+              getComputedStyle(proseSpan).color ===
+                getComputedStyle(
+                  document.querySelector(".editor-description-hint span"),
+                ).color,
+            "Description prose uses the documented blue color",
+          );
+          const command = initial.indexOf("+ stone");
+          view.dispatch({ selection: { anchor: command + 3 } });
+          el("editor-menu-trigger").click();
+          el("editor-comment").click();
+          assert(
+            view.state.doc.toString().includes("  # + stone @ 0,0,0"),
+            "Menu comments the current line and preserves indentation",
+          );
+          assert(view.hasFocus, "Comment action restores editor focus");
+          el("editor-menu-trigger").click();
+          el("editor-undo").click();
+          assert(
+            view.state.doc.toString() === initial,
+            "One undo restores the uncommented source",
+          );
+          el("editor-menu-trigger").click();
+          el("editor-redo").click();
+          assert(
+            view.state.doc.toString().includes("  # + stone"),
+            "Commenting supports redo",
+          );
+          const slash = () =>
+            view.contentDOM.dispatchEvent(
+              new KeyboardEvent("keydown", {
+                key: "/",
+                code: "Slash",
+                ctrlKey: !/Mac|iPhone|iPad/.test(navigator.platform),
+                metaKey: /Mac|iPhone|iPad/.test(navigator.platform),
+                bubbles: true,
+                cancelable: true,
+              }),
+            );
+          slash();
+          assert(
+            view.state.doc.toString() === initial,
+            "Mod-/ uncomments the current line",
+          );
+          const proseStart = initial.indexOf("exclude-materials: true");
+          const proseEnd =
+            initial.indexOf("More description text.") +
+            "More description text.".length;
+          view.dispatch({ selection: { anchor: proseStart, head: proseEnd } });
+          slash();
+          assert(
+            view.state.doc
+              .toString()
+              .includes("# exclude-materials: true\n# More description text."),
+            "Shortcut comments all selected lines",
+          );
+          slash();
+          assert(
+            view.state.doc.toString() === initial,
+            "A second shortcut restores all selected lines exactly",
+          );
+          const sourceBeforeFind = view.state.doc.toString();
+          el("editor-menu-trigger").click();
+          el("editor-find").click();
+          const search = document.querySelector(
+            ".cm-search input[name=search]",
+          );
+          search.focus();
+          search.dispatchEvent(
+            new KeyboardEvent("keydown", {
+              key: "/",
+              code: "Slash",
+              ctrlKey: true,
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
+          assert(
+            view.state.doc.toString() === sourceBeforeFind,
+            "Source comment shortcut does not edit from search fields",
+          );
+          document.querySelector(".cm-search button[name=close]").click();
+          view.focus();
+          view.dispatch({
+            selection: { anchor: proseStart, head: proseEnd },
+            scrollIntoView: true,
+          });
+          await wait(() =>
+            sourceLine("exclude-materials: true")?.classList.contains(
+              "cm-description-line",
+            ),
+          );
+        } else if (mode === "materials") {
           const guide = `mcguide 2
 minecraft: 26.3
 title: Already available foundation

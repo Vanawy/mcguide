@@ -1250,6 +1250,17 @@ button[hidden],
 .cm-completionIcon {
   display: none;
 }
+.editor-description-hint {
+  margin: 0;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.editor-description-hint span {
+  color: var(--axis-z);
+}
 .cm-tooltip-autocomplete .block-icon {
   margin: 0 3px 0 0;
   width: 24px;

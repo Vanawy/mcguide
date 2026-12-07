@@ -230,3 +230,40 @@ field retain the existing peak/final model.
 
 The green error-toast design issue remains separately recorded in
 [its follow-up](docs/specs/error-feedback.md); error handling was not changed.
+
+## Source description clarity and line comments — 2026-12-07
+
+The deployed worker was checked directly with the published WASM: ten excluded
+stone cells produce zero Resources requirements in both modes, while authored
+step quantities remain ten. A flag after `description:` is literal prose and
+retains ten required blocks. The user requested editor clarity for this boundary.
+
+Description prose now uses blue text and translucent blue line shading, including
+field-like lines inside the description. Inline text, escaped reserved lines,
+blank lines, comments/changes, and step boundaries follow the format's lexical
+scope. Decorations update from current source, including invalid drafts, and do
+not create source/history edits. A persistent Source hint explains the boundary.
+
+Editor → Toggle line comment and Ctrl+/ (Cmd+/ on Mac) use CodeMirror's existing
+`#` line-comment support. With no selection the command toggles the current line;
+selected lines toggle together, retaining indentation and ordinary undo/redo.
+
+Passed checks:
+
+- Production build/TypeScript, `test:editor`, `test:presentation`, and `test:v2`.
+- The new pure editor-scope check covers inline/multiline and field-like prose,
+  escaped structural/comment lines, real comments/changes, blank lines, reset at
+  steps, and a commented-out description header in current invalid source.
+- Actual browser assertions pass at 1440×1000 and 600×850: menu comment action,
+  Ctrl+/ current-line uncomment, selected-line comment/uncomment, indentation,
+  undo/redo, focus restoration, and no source edits from the Find field. Blue
+  prose and normal metadata are checked against the actual rendered editor.
+- Inspected `/tmp/mcguide-editor-clarity/1440x1000.png` and
+  `/tmp/mcguide-editor-clarity-narrow-final/600x850.png`: description tint and green
+  selected text remain distinct in both layouts. Each capture uses a fresh
+  browser profile for the fixture's first-visit checks.
+- Scoped frontend formatting and `git diff --check`.
+
+README, DESIGN, the editor contract, and fixture instructions document the new
+behavior. These checks were completed before publication; the user subsequently
+authorized push and deployment of the editor changes.
