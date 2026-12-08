@@ -107,6 +107,16 @@ packs are not part of this distribution.
 The optional official asset download contacts Mojang directly. Cached or local
 assets work without that download; local files use browser file APIs.
 
+Search and social metadata live in `web/index.html`; crawler files and the PNG
+link preview live in `web/public/`. They target `https://mcguide.vanawy.dev/`.
+If the public address changes, update the canonical/social URLs, sitemap,
+`robots.txt`, and preview artwork together. Regenerate the PNG from its SVG source
+with Noto Sans and Noto Sans Mono installed:
+
+```sh
+rsvg-convert web/src/assets/social-preview.svg -o web/public/social-preview.png
+```
+
 ## Measure performance
 
 ```sh

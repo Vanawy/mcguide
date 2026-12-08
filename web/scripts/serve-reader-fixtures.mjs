@@ -33,7 +33,11 @@ const server = http.createServer(async (request, response) => {
           pending.delete(token);
           response.end();
         },
-        url.searchParams.get("view") === "wire-visual" ? 45000 : 12000,
+        ["wire-visual", "readme-build", "readme-slices"].includes(
+          url.searchParams.get("view"),
+        )
+          ? 60000
+          : 12000,
       );
       pending.set(token, () => {
         clearTimeout(timer);

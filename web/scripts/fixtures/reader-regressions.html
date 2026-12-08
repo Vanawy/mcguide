@@ -10,6 +10,7 @@
       import "/src/main.ts";
       import { EditorView } from "@codemirror/view";
       import { encodeGuide } from "/src/sharing.ts";
+      import bridgeSource from "../../../examples/bridge.mcguide?raw";
       const el = (id) => document.getElementById(id);
       const assert = (condition, message) => {
         if (!condition) throw new Error(message);
@@ -42,7 +43,78 @@
           );
           el("next").focus();
         }
-        if (mode === "editor") {
+        if (mode === "readme-build" || mode === "readme-slices") {
+          location.hash = new URL(
+            await encodeGuide(bridgeSource, location.href),
+          ).hash;
+          await wait(
+            () =>
+              el("guide-title").textContent.includes("bridge") &&
+              el("validation-status").textContent === "Guide is valid",
+          );
+          el("placeholders-toggle").click();
+          for (const [id, block] of [
+            ["placeholder:deck", "minecraft:oak_planks"],
+            ["placeholder:rails", "minecraft:oak_fence"],
+          ]) {
+            const row = document.querySelector(
+              `.placeholder-row[data-id="${id}"]`,
+            );
+            [...row.querySelectorAll("button")]
+              .find((button) => button.textContent === "Choose block")
+              .click();
+            el("block-search").value = block;
+            el("block-search").dispatchEvent(new Event("input"));
+            [...el("block-results").querySelectorAll("button")]
+              .find((button) => button.title === block)
+              .click();
+            await wait(() => !el("block-picker").open);
+          }
+          for (const property of ["east", "west"]) {
+            const input = document.querySelector(
+              `.placeholder-row[data-id="placeholder:rails"] select[data-property="${property}"]`,
+            );
+            input.value = "true";
+            input.dispatchEvent(new Event("change"));
+          }
+          el("placeholders-toggle").click();
+          el("download-default-assets").click();
+          await wait(
+            () => !el("assets-dialog").open && el("empty-assets").hidden,
+            1800,
+          );
+          document.querySelector('.step-card[data-index="3"]').click();
+          await wait(() => el("current-step").textContent === "Step 4 of 5");
+          el("highlight").checked = false;
+          el("highlight").dispatchEvent(new Event("change"));
+          if (mode === "readme-build") {
+            el("close-source").click();
+          } else {
+            el("slice-button").click();
+            document.querySelector('#slice-panel [data-axis="2"]').click();
+            el("slice-enabled").checked = true;
+            el("slice-enabled").dispatchEvent(new Event("change"));
+            el("slice-max").value = "1";
+            el("slice-max").dispatchEvent(new Event("input"));
+            assert(
+              el("slice-summary").textContent.includes("Z 0…1"),
+              "Readme screenshot applies the Z slice",
+            );
+          }
+          el("frame").click();
+          await wait(
+            () =>
+              [...document.querySelectorAll(".step-card img")].filter((image) =>
+                image.src.startsWith("data:image/"),
+              ).length >= 3,
+            1200,
+          );
+          await new Promise((resolve) => setTimeout(resolve, 800));
+          assert(
+            el("empty-assets").hidden,
+            "Readme capture has textured assets",
+          );
+        } else if (mode === "editor") {
           const guide = `mcguide 2
 minecraft: 26.3
 title: Source editor clarity
@@ -591,11 +663,14 @@ end`;
             }
           }
         }
+        const screenshotOnly = ["readme-build", "readme-slices"].includes(
+          new URLSearchParams(location.search).get("view"),
+        );
         const result = document.createElement("output");
         result.textContent = "PASS";
         result.style.cssText =
           "position:fixed;right:4px;bottom:4px;z-index:1000;padding:4px;background:#2e6944;color:white;font:12px monospace";
-        document.body.append(result);
+        if (!screenshotOnly) document.body.append(result);
       } catch (error) {
         const result = document.createElement("pre");
         result.textContent = String(error);

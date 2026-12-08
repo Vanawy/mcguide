@@ -1,0 +1,42 @@
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="1200"
+  height="630"
+  viewBox="0 0 1200 630"
+  role="img"
+  aria-labelledby="title description"
+>
+  <title id="title">MCGuide — Minecraft Build Guide Viewer</title>
+  <desc id="description">
+    Layers, slices, step changes, and material counts.
+  </desc>
+  <rect width="1200" height="630" fill="#ffffff" />
+  <g font-family="Noto Sans, sans-serif">
+    <text
+      x="80"
+      y="196"
+      font-family="Noto Sans Mono, monospace"
+      font-size="96"
+      font-weight="700"
+      letter-spacing="-2"
+      fill="#202a31"
+    >
+      .mcguide
+    </text>
+    <text x="80" y="326" font-size="48" font-weight="600" fill="#202a31">
+      Minecraft build guide viewer
+    </text>
+    <text x="80" y="396" font-size="30" fill="#596773">
+      Layers · Slices · Step changes · Material counts
+    </text>
+    <line
+      x1="80"
+      y1="476"
+      x2="1120"
+      y2="476"
+      stroke="#d6dfe4"
+      stroke-width="2"
+    />
+    <text x="80" y="550" font-size="28" fill="#2e6944">mcguide.vanawy.dev</text>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+mcguide 2
+minecraft: 26.3
+begin
++ stone @ 0,0,0..2,0,2
+end
+begin
++ oak_planks @ 0,1,0..2,1,2
+end

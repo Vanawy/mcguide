@@ -44,3 +44,15 @@ python web/scripts/check-editor-selection.py /tmp/editor-selection/600x420.png
 The pixel checkers require Pillow. Stop the fixture proxy after reviewing the
 captures. These captures complement Rust/WASM and presentation tests; a marker
 asserts its fixture's actual DOM checks, not every possible app interaction.
+
+## README screenshots
+
+Use `view=readme-build` and `view=readme-slices` at 1440×1000 to capture the
+bridge example with oak choices, actual textures, and settled thumbnails. These
+modes download the official assets into their isolated browser profile and omit
+the visible PASS badge for publication. Failed assertions still show an error.
+The slices view enables Z 0…1 and keeps the source editor visible.
+
+Export the captures as `docs/images/guide-view.webp` and
+`docs/images/slices-editor.webp` with `magick INPUT.png -quality 82 OUTPUT.webp`.
+The screenshots belong to documentation, not the production app distribution.
