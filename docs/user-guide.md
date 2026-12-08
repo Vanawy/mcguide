@@ -44,6 +44,12 @@ row to see each state's properties and coordinates.
 Editing is text-only. Use **File → Save / Save as…** to save explicitly. Browsers
 with in-place saving update the selected file; other browsers download a copy.
 
+Each tab recovers its own guide, unfinished source, selected step, and placeholder
+choices after a refresh. Duplicated tabs can be edited independently. A fresh tab
+can start from the last guide, while existing tabs retain their own drafts.
+Draft recovery does not save to your `.mcguide` file. If recovery storage is
+unavailable, the app asks you to save before reloading.
+
 | Action                                               | Control                                                          |
 | ---------------------------------------------------- | ---------------------------------------------------------------- |
 | Autocomplete blocks and properties                   | **Ctrl+Space**                                                   |

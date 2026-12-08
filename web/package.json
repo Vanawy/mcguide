@@ -17,7 +17,8 @@
     "test:panes": "node --experimental-strip-types scripts/check-panes.mjs",
     "test:assets": "node --experimental-strip-types scripts/check-official-assets.mjs",
     "test:presentation": "node --experimental-strip-types scripts/check-presentation.mjs",
-    "test:editor": "node --experimental-strip-types scripts/check-editor.mjs"
+    "test:editor": "node --experimental-strip-types scripts/check-editor.mjs",
+    "test:drafts": "node --experimental-strip-types scripts/check-draft-tabs.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.0",

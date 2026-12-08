@@ -267,3 +267,39 @@ Passed checks:
 README, DESIGN, the editor contract, and fixture instructions document the new
 behavior. These checks were completed before publication; the user subsequently
 authorized push and deployment of the editor changes.
+
+## Independent tab recovery — 2026-12-08
+
+Root cause: every tab saved and recovered its guide through the same IndexedDB
+`draft` key. The minimized test runs the actual main.ts save/recover functions
+in two independent page contexts with one shared persistence adapter. Against
+baseline `5ae4a95`, it fails deterministically: alpha recovers beta after both
+tabs save and reload. Import, rendering, and asynchronous write ordering are not
+needed to reproduce it.
+
+The browser draft module now keeps an independent IndexedDB record per tab,
+identified through sessionStorage. An exclusive native Web Lock prevents a
+copied tab from writing its opener's record: it copies the starting snapshot into
+its own record before publishing its new pointer. Reloads reuse their record.
+Large source text stays outside sessionStorage. The shared last-guide snapshot
+remains available to fresh tabs; existing tabs prefer their own source, valid
+preview, file/dirty identity, selected source step, and reader choices. Assets,
+disclosure, and general interface preferences remain shared.
+
+Browsers without usable Web Locks fall back to a tab-local sessionStorage
+payload; storage/quota failure never becomes a shared-only write and produces
+one save-before-reload notice. Fallback data migrates when locks become available.
+Writes are serialized and a failed write does not poison subsequent saves.
+
+`test:drafts` passes for independent reloads, copied sessions, stable record IDs,
+legacy recovery, a six-MiB source, lock capability transitions, denied/quota
+storage, and delayed/failed writes. Production build/TypeScript, presentation,
+pane/refresh, and asset persistence checks passed.
+
+The Chromium `draft-tabs.html` fixture uses actual IndexedDB/sessionStorage and
+native Web Locks in separate top-level windows. Alpha and beta save different
+drafts; gamma is opened from alpha with copied sessionStorage. All three
+documents navigate and recover their own source, file, step, choices, and stable
+record IDs. Its 1000×800 capture reports PASS. This native-browser persistence
+check complements the application-call-site Node test; it does not emulate
+IndexedDB or claim to exercise every viewer interaction.

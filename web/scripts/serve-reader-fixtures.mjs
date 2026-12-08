@@ -16,7 +16,9 @@ const server = http.createServer(async (request, response) => {
     delete headers["content-length"];
     delete headers["content-encoding"];
     if (
-      url.pathname.endsWith("reader-regressions.html") &&
+      ["reader-regressions.html", "draft-tabs.html"].some((name) =>
+        url.pathname.endsWith(name),
+      ) &&
       headers["content-type"]?.includes("text/html")
     ) {
       const token = randomUUID();

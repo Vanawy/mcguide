@@ -84,6 +84,12 @@ Refresh cumulative geometry, overlays/ghosts, exposed-face culling, thumbnails, 
 
 Keep choices separate from raw source, file identity, and source dirty state. Saving, Save As, downloading, migrating, or sharing source retains authored placeholder IDs and does not bake reader state. A newly accepted file/shared/remote import starts a fresh workspace choice cache, even when filenames or placeholder names happen to match a previous guide. A canceled/invalid candidate preserves the existing cache with the active workspace. Recovering the current browser draft restores its own choices; source editing and Save As remain in that workspace.
 
+Draft recovery belongs to the tab, including source, last-valid source, file/dirty
+identity, selected source step, and choices. Other tabs and duplicated tabs must
+not overwrite that recovery record. Fresh-tab recovery may use the last-guide
+snapshot; existing tabs prefer their own records. Assets and general interface
+preferences remain shared browser settings.
+
 Retain choices by exact ID during edits. Hide inactive IDs from the current pane but keep their cached choices for undo/reintroduction until workspace reset. Renames/new IDs start unassigned, without heuristic transfer. A temporary invalid draft does not erase the cache or rebuild a partially valid world. While stale, controls configure only the last valid preview and say so; errors remain visible, and coordinate-reference actions remain disabled per their own contract. With no valid preview, keep the cache but present no configurable geometry.
 
 Revalidate recovered concrete states against the pinned registry and normalize valid defaults. Reset malformed/invalid entries individually to unassigned, keeping valid choices and reporting one grouped notice. Do not infer settings from another guide's name or global ID reuse. If local persistence is unavailable, keep in-memory choices usable and explain that recovery cannot retain them; never fail the source or switch mappings silently.

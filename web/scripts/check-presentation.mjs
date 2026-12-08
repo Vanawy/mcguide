@@ -243,15 +243,17 @@ function selectionSession(combineSteps = false, restored = 0) {
     reportError(error) {
       throw error;
     },
-    remember: async (_, draft) => {
-      savedDraft = draft;
+    drafts: {
+      write: async (draft) => {
+        savedDraft = draft;
+      },
     },
   });
   vm.runInContext(
     ts.transpileModule(
       `
     function renderSteps() { presentedSteps = stepGroups(guide.steps, combineSteps); }
-    ${section("  function persistDraft() {", "  function persistPreferences() {")}
+    ${section("  function persistDraft()", "  function persistPreferences() {")}
     ${section("  async function select(", "  function navigateStep(")}
     ${section('  element("combine-steps").onclick =', "  function toggleInstructions() {")}
     globalThis.session = {

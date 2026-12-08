@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Draft recovery child</title>
+  </head>
+  <body>
+    <script type="module">
+      import { openDraft } from "/src/draft-storage.ts";
+      import { recall, remember } from "/src/storage.ts";
+      const params = new URLSearchParams(location.search),
+        name = params.get("name"),
+        token = params.get("token");
+      const channel = new BroadcastChannel(`draft-test-${token}`);
+      let ready = false,
+        cloned = false;
+      channel.onmessage = ({ data }) => {
+        if (data.action === "close") window.close();
+        if (!ready) return;
+        if (data.action === "reload" && !params.has("reload")) {
+          params.set("reload", "1");
+          location.replace(`${location.pathname}?${params}`);
+        }
+        if (data.action === "clone" && data.target === name && !cloned) {
+          cloned = true;
+          if (!window.open(`${location.pathname}?token=${token}&name=gamma`))
+            channel.postMessage({ name, error: "Duplicate tab blocked" });
+        }
+      };
+      try {
+        const drafts = await openDraft({ recall, remember });
+        if (!params.has("reload")) {
+          if (name === "gamma" && (await drafts.read())?.source !== "alpha")
+            throw new Error("Copied tab did not inherit the original snapshot");
+          await drafts.write({
+            source: name,
+            lastValid: name,
+            filename: `${name}.mcguide`,
+            savedSource: name,
+            step: name.length,
+            choices: { roof: name },
+          });
+        }
+        const saved = await drafts.read();
+        if (
+          saved?.source !== name ||
+          saved.filename !== `${name}.mcguide` ||
+          saved.step !== name.length ||
+          saved.choices.roof !== name
+        )
+          throw new Error(
+            `Expected ${name}, recovered ${JSON.stringify(saved)}`,
+          );
+        ready = true;
+        channel.postMessage({
+          name,
+          phase: params.has("reload") ? "reload" : "initial",
+          id: sessionStorage.getItem("mcguide-draft-id"),
+          source: saved.source,
+        });
+      } catch (error) {
+        channel.postMessage({ name, error: String(error) });
+      }
+    </script>
+  </body>
+</html>

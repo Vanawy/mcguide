@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Draft tab recovery regression</title>
+  </head>
+  <body>
+    <h1>Draft tab recovery</h1>
+    <pre id="status">Opening independent tabs…</pre>
+    <script type="module">
+      const token = crypto.randomUUID();
+      const channel = new BroadcastChannel(`draft-test-${token}`);
+      const status = document.getElementById("status");
+      const initial = new Map(),
+        restored = new Map();
+      let failed = false,
+        finish;
+      const complete = new Promise((resolve) => (finish = resolve));
+      const url = (name) =>
+        `/scripts/fixtures/draft-tab-child.html?token=${token}&name=${name}`;
+      const windows = [window.open(url("alpha")), window.open(url("beta"))];
+      if (windows.some((page) => !page)) {
+        failed = true;
+        status.textContent = "FAIL: test browser blocked popup tabs";
+        finish();
+      }
+      channel.onmessage = ({ data }) => {
+        if (data.error) {
+          failed = true;
+          status.textContent = `FAIL: ${data.name}: ${data.error}`;
+          finish();
+          return;
+        }
+        const collection = data.phase === "reload" ? restored : initial;
+        collection.set(data.name, data);
+        status.textContent = JSON.stringify(
+          { initial: [...initial.values()], restored: [...restored.values()] },
+          null,
+          2,
+        );
+        if (initial.size === 2 && !initial.has("gamma"))
+          channel.postMessage({ action: "clone", target: "alpha" });
+        if (initial.size === 3 && restored.size === 0)
+          channel.postMessage({ action: "reload" });
+        if (restored.size === 3) finish();
+      };
+      const timeout = setTimeout(() => {
+        failed = true;
+        status.textContent += "\nFAIL: recovery timed out";
+        finish();
+      }, 10000);
+      await complete;
+      clearTimeout(timeout);
+      if (!failed) {
+        for (const [name, value] of restored) {
+          if (initial.get(name)?.id !== value.id) {
+            failed = true;
+            status.textContent += `\nFAIL: ${name} allocated a new record on reload`;
+          }
+        }
+        if (
+          new Set([...restored.values()].map((value) => value.id)).size !== 3
+        ) {
+          failed = true;
+          status.textContent += "\nFAIL: tabs share a writable record";
+        }
+      }
+      const result = document.createElement("output");
+      result.textContent = failed ? "FAIL" : "PASS";
+      result.style.cssText = `position:fixed;right:4px;bottom:4px;padding:4px;background:${failed ? "#b42332" : "#2e6944"};color:white`;
+      document.body.append(result);
+      channel.postMessage({ action: "close" });
+      for (const page of windows) page?.close();
+      channel.close();
+      if (window.__fixtureToken)
+        await fetch(`/__fixture_done?token=${window.__fixtureToken}`);
+    </script>
+  </body>
+</html>

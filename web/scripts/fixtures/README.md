@@ -56,3 +56,17 @@ The slices view enables Z 0…1 and keeps the source editor visible.
 Export the captures as `docs/images/guide-view.webp` and
 `docs/images/slices-editor.webp` with `magick INPUT.png -quality 82 OUTPUT.webp`.
 The screenshots belong to documentation, not the production app distribution.
+
+## Draft recovery across tabs
+
+Capture `/scripts/fixtures/draft-tabs.html` through the fixture proxy to exercise
+actual IndexedDB, sessionStorage, and native Web Locks in separate browser tabs.
+It writes different drafts in alpha/beta tabs, opens gamma from alpha to copy its
+sessionStorage, then navigates all three documents and verifies independent
+source, filename, step, and reader choices. Reloads must retain each record ID.
+Tabs close after the result. The ordinary PASS-marker pixel checker applies.
+
+The fast `npm --prefix web run test:drafts` test additionally runs the actual
+application save/recover source against a shared persistence adapter and native
+Node Web Locks, including large sources, legacy recovery, storage failures,
+fallback migration, and ordered writes.

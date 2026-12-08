@@ -13,6 +13,7 @@ import {
 } from "./guide-presentation";
 import { initializeCore, type CoreJob, type ReaderSnapshot } from "./core";
 import { filenameSuggestion } from "./filenames";
+import { openDraft } from "./draft-storage";
 import { createReaderUI, type ReaderUI } from "./reader-ui";
 import { createGuideTransfers, type ImportIdentity } from "./guide-transfers";
 import { formatMajor } from "./sharing";
@@ -62,6 +63,15 @@ interface Preferences {
   combineSteps: boolean;
 }
 
+interface Draft {
+  source: string;
+  lastValid: string;
+  step: number;
+  filename: string;
+  savedSource: string;
+  choices?: ReaderChoices;
+}
+
 async function start() {
   const core = await initializeCore();
   const assets = createAssets();
@@ -75,14 +85,8 @@ async function start() {
       persistPreferences();
     },
   );
-  const saved = await recall<{
-    source: string;
-    lastValid: string;
-    step: number;
-    filename: string;
-    savedSource: string;
-    choices?: ReaderChoices;
-  }>("draft").catch(() => undefined);
+  const drafts = await openDraft<Draft>({ recall, remember });
+  const saved = await drafts.read().catch(() => undefined);
   const preferences = await recall<Preferences>("preferences").catch(
     () => undefined,
   );
@@ -115,6 +119,7 @@ async function start() {
   ];
   let validationTimer = 0;
   let toastTimer = 0;
+  let draftWarningShown = false;
   let preferencesTimer = 0;
   let thumbnailEpoch = 0;
   let thumbnailBusy = false;
@@ -163,17 +168,23 @@ async function start() {
     element("dirty").hidden = source === savedSource;
     document.title = `${source !== savedSource ? "• " : ""}${filename} · MCGuide`;
   }
-  function persistDraft() {
-    void remember("draft", {
-      source,
-      lastValid,
-      step: navigationTarget,
-      filename,
-      savedSource,
-      choices,
-    }).catch(() => {
-      /* Editing stays usable when browser storage is unavailable. */
-    });
+  function persistDraft(): Promise<void> {
+    return drafts
+      .write({
+        source,
+        lastValid,
+        step: navigationTarget,
+        filename,
+        savedSource,
+        choices,
+      })
+      .catch(() => {
+        if (draftWarningShown) return;
+        draftWarningShown = true;
+        toast(
+          "Draft recovery is unavailable in this tab. Save your guide before reloading.",
+        );
+      });
   }
   function persistPreferences() {
     window.clearTimeout(preferencesTimer);

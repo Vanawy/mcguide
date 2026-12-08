@@ -86,6 +86,7 @@ For editor, pane, and orientation changes, also run the relevant checks:
 
 ```sh
 npm --prefix web run test:editor
+npm --prefix web run test:drafts
 npm --prefix web run test:panes
 npm --prefix web run test:orientation
 ```
