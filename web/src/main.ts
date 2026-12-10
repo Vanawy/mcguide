@@ -8,6 +8,7 @@ import { createSliceControls } from "./slice-controls";
 import {
   recoverInspection,
   saveInspection,
+  stepSliceLimits,
   type Inspection,
   type SliceLimits,
 } from "./slice-state";
@@ -125,6 +126,7 @@ async function start() {
     [0, 0],
     [0, 0],
   ];
+  let stepLimits = stepSliceLimits(null);
   let validationTimer = 0;
   let toastTimer = 0;
   let draftWarningShown = false;
@@ -277,7 +279,7 @@ async function start() {
   const sliceControls = createSliceControls(inspection, (next, kind) => {
     inspection = next;
     ranges = next.ranges;
-    viewport.inspection(next, limits, guide !== null);
+    viewport.inspection(next, limits, guide !== null, stepLimits);
     // Small synchronous tab-local recovery avoids rewriting a large guide for
     // every pointer movement. The draft carries a fallback with its identity.
     if (!saveInspection(workspaceId, inspection)) void persistDraft();
@@ -305,8 +307,9 @@ async function start() {
     for (let a = 0; a < 3; a++)
       if (!Number.isFinite(limits[a][0])) limits[a] = [0, 0];
     inspection = sliceControls.setLimits(limits, guide !== null);
+    sliceControls.setStepLimits(stepLimits);
     ranges = inspection.ranges;
-    viewport.inspection(inspection, limits, guide !== null);
+    viewport.inspection(inspection, limits, guide !== null, stepLimits);
     saveInspection(workspaceId, inspection);
   }
   function renderSteps() {
@@ -589,6 +592,9 @@ async function start() {
     if (selected !== target) reader?.clearReference();
     selected = target;
     snapshot = next;
+    stepLimits = stepSliceLimits(next.bounds);
+    sliceControls.setStepLimits(stepLimits);
+    viewport.inspection(inspection, limits, true, stepLimits);
     const groupIndex = presentedSteps.findIndex(
       (entry) => entry.change === target,
     );

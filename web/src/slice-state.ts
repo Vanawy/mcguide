@@ -1,4 +1,4 @@
-import type { SliceRanges } from "./types";
+import type { SliceRanges, Snapshot } from "./types";
 
 export type Axis = 0 | 1 | 2;
 export type Endpoint = 0 | 1;
@@ -13,6 +13,40 @@ export interface Inspection {
   tool: "navigation" | "slices";
   propertiesOpen: boolean;
   slicesVisited: boolean;
+}
+
+export function stepSliceLimits(bounds: Snapshot["bounds"]): SliceLimits {
+  return [0, 1, 2].map((axis) =>
+    bounds ? [bounds[0][axis], bounds[1][axis]] : [0, 0],
+  ) as SliceLimits;
+}
+
+/** Unrestricted endpoints follow the selected step. Explicit cuts retain their
+ * absolute coordinates, including when a different step lies outside them. */
+export function sliceView(
+  ranges: SliceRanges,
+  guide: SliceLimits,
+  step: SliceLimits,
+): { ranges: SliceLimits; limits: SliceLimits } {
+  const visible = step.map(([stepMin, stepMax], axis) => {
+    const [min, max] = ranges[axis] ?? guide[axis];
+    const lowerFree = min === guide[axis][0];
+    const upperFree = max === guide[axis][1];
+    let lower = lowerFree ? stepMin : min;
+    let upper = upperFree ? stepMax : max;
+    if (lower > upper) {
+      if (lowerFree) lower = upper;
+      else upper = lower;
+    }
+    return [lower, upper];
+  }) as SliceLimits;
+  return {
+    ranges: visible,
+    limits: step.map(([min, max], axis) => [
+      Math.min(min, visible[axis][0]),
+      Math.max(max, visible[axis][1]),
+    ]) as SliceLimits,
+  };
 }
 
 export function newInspection(): Inspection {
@@ -75,13 +109,19 @@ export function moveBoundary(
   axis: Axis,
   side: Endpoint,
   value: number,
+  step: SliceLimits = limits,
 ): SliceRanges {
   const next = fitRanges(ranges, limits);
   if (!Number.isSafeInteger(value)) return next;
   const range = [...(next[axis] ?? limits[axis])] as [number, number];
-  const min = side === 0 ? limits[axis][0] : range[0];
-  const max = side === 1 ? limits[axis][1] : range[1];
-  range[side] = Math.max(min, Math.min(max, value));
+  const view = sliceView(next, limits, step);
+  const min = side === 0 ? view.limits[axis][0] : view.ranges[axis][0];
+  const max = side === 1 ? view.limits[axis][1] : view.ranges[axis][1];
+  const coordinate = Math.max(min, Math.min(max, value));
+  // Restoring an endpoint to this step's edge clears that side of the cut,
+  // rather than accidentally excluding blocks introduced by later steps.
+  range[side] =
+    coordinate === step[axis][side] ? limits[axis][side] : coordinate;
   next[axis] = range;
   return fitRanges(next, limits);
 }

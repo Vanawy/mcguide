@@ -1,5 +1,11 @@
 import * as THREE from "three";
-import type { Inspection, Axis, Endpoint, SliceLimits } from "./slice-state";
+import {
+  sliceView,
+  type Inspection,
+  type Axis,
+  type Endpoint,
+  type SliceLimits,
+} from "./slice-state";
 import type { SliceRanges } from "./types";
 import { createSliceGizmo } from "./slice-gizmo";
 
@@ -38,6 +44,8 @@ export function createSliceHandles(
     [0, 0],
   ];
   let available = false;
+  let stepLimits = limits;
+  let displayed = { ranges: limits, limits };
   let drag: Drag | null = null;
   let hovered: Boundary | null = null;
   let lastLayout = "";
@@ -52,7 +60,7 @@ export function createSliceHandles(
   const gizmo = createSliceGizmo(scene, colors);
   const boundaries: Boundary[] = [];
 
-  const interval = (axis: Axis) => state.ranges[axis] ?? limits[axis];
+  const interval = (axis: Axis) => displayed.ranges[axis];
   function box() {
     return new THREE.Box3(
       new THREE.Vector3(
@@ -229,6 +237,7 @@ export function createSliceHandles(
       camera().projectionMatrix.elements,
       state.ranges,
       limits,
+      stepLimits,
       occupied,
       widths,
       drag?.fallback ?? false,
@@ -257,11 +266,11 @@ export function createSliceHandles(
       );
       button.setAttribute(
         "aria-valuemin",
-        String(side ? interval(axis)[0] : limits[axis][0]),
+        String(side ? interval(axis)[0] : displayed.limits[axis][0]),
       );
       button.setAttribute(
         "aria-valuemax",
-        String(side ? limits[axis][1] : interval(axis)[1]),
+        String(side ? displayed.limits[axis][1] : interval(axis)[1]),
       );
       button.setAttribute("aria-valuenow", String(value));
       const worldAnchor = anchor(boundary);
@@ -363,9 +372,16 @@ export function createSliceHandles(
     get dragging() {
       return !!drag;
     },
-    set(next: Inspection, bounds: SliceLimits, ready: boolean) {
+    set(
+      next: Inspection,
+      bounds: SliceLimits,
+      ready: boolean,
+      current = bounds,
+    ) {
       state = next;
       limits = bounds;
+      stepLimits = current;
+      displayed = sliceView(next.ranges, bounds, current);
       available = ready;
       const active = available && state.tool === "slices";
       if (!active && drag) finish(true);

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { stepSliceLimits } from "../src/slice-state.ts";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import ts from "typescript";
@@ -227,6 +228,15 @@ function selectionSession(combineSteps = false, restored = 0) {
     filename: "guide.mcguide",
     workspaceId: "presentation",
     inspection: {},
+    limits: [
+      [0, 0],
+      [0, 0],
+      [0, 0],
+    ],
+    stepLimits: stepSliceLimits(null),
+    stepSliceLimits,
+    sliceControls: { setStepLimits() {} },
+    viewport: { inspection() {} },
     validationPending: false,
     core: { select: async (step, choices) => ({ step, choices }) },
     groupAt,

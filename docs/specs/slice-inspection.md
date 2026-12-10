@@ -173,6 +173,28 @@ at every opacity, including transparent materials. Context in front still follow
 Q24. The regression uses actual renderer assets and mid-tone colors, since pure
 primary-color endpoints cannot detect an extra color-space conversion.
 
+## Selected-step bounds amendment — 2026-12-10
+
+The production witch-farm screenshots exposed a mismatch: Frame build fits the
+selected structure while the slice box spanned future blocks up to Y=126. The
+user approved selected-step bounds for both the gizmo and Properties.
+
+Unrestricted endpoints now follow the selected snapshot's bounds. A single-layer
+step therefore shows one layer (for example Y=-5…-5), without future empty space.
+The guide-wide coordinate interval remains the storage/validation envelope.
+Explicit cuts retain absolute coordinates across step changes; an untouched
+endpoint remains unrestricted when later steps expand. Returning an endpoint to
+the current step's outer edge clears that side of the cut.
+
+A saved explicit cut outside a different step stays visible/editable; expand the
+control domain only enough to include that cut. Do not silently clamp away saved
+cuts during navigation. Empty retained selections keep their existing hint and
+framing fallback. Reset clears cuts, follows the selected step, and preserves
+opacity. Camera stability and explicit framing are unchanged.
+
+This supersedes the earlier guide-wide _display_ bounds in Existing behavior,
+Q16, and Q19. No guide format or saved inspection record migration is needed.
+
 ## Implementation and verification
 
 1. Establish one tab-local inspection state for ranges, opacity, active tool,

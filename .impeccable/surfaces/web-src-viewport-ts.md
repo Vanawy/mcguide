@@ -41,3 +41,8 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 Preserve DESIGN.md and its tokens. Verify actual browser controls, keyboard and
 depth composition, plus desktop captures. No generated or replacement imagery.
+
+Selected-step refinement: unrestricted box/Properties endpoints follow the
+selected snapshot. Explicit cut coordinates survive navigation and remain
+editable outside a different step. The production witch-farm screenshots in the
+December 10 follow-up are the regression reference for future Y=126 space.

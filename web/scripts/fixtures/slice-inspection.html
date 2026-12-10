@@ -290,6 +290,16 @@ end`;
           document.querySelectorAll(".slice-handle").length === 6,
           "All six boundary handles exist",
         );
+        assert(
+          range(1, 1) === 4 && el("slice-1-1-range").max === "4",
+          "Properties follow the current step, not the future block at Y=7",
+        );
+        input("slice-1-0-range", 1);
+        assert(
+          el("slice-summary").textContent.includes("Y 1…4"),
+          "Summary and inputs share step-relative bounds for untouched endpoints",
+        );
+        el("slice-reset").click();
         input("slice-0-0-range", -2);
         input("slice-0-1-range", 2);
         assert(
@@ -459,13 +469,44 @@ end`;
         input("slice-1-1-range", 2);
         await settled();
         assert(el("slice-empty").hidden, "Retained shell is not empty");
-        input("slice-1-1-range", 6);
-        input("slice-1-0-range", 6);
+        input("slice-0-0-range", 0);
+        input("slice-0-1-range", 0);
+        input("slice-1-0-range", 2);
+        input("slice-1-1-range", 2);
+        input("slice-2-0-range", 0);
+        input("slice-2-1-range", 0);
         await settled();
         assert(!el("slice-empty").hidden, "Empty slice has an explanation");
         el("frame").click();
         el("slice-reset").click();
+        assert(
+          range(1, 1) === 4,
+          "Reset follows the current step, rather than the future gold block",
+        );
         input("slice-1-1-range", 2);
+        await settled();
+        const savedCut = JSON.stringify(
+          JSON.parse(sessionStorage.getItem("mcguide-inspection")).state.ranges,
+        );
+        document.querySelector('.step-card[data-index="2"]').click();
+        await wait(() => el("current-step").textContent === "Step 3 of 3");
+        assert(
+          range(1, 1) === 2 && el("slice-1-1-range").max === "7",
+          "A saved cut survives expansion of the current step",
+        );
+        document.querySelector('.step-card[data-index="1"]').click();
+        await wait(() => el("current-step").textContent === "Step 2 of 3");
+        assert(
+          range(1, 1) === 2 && el("slice-1-1-range").max === "4",
+          "Returning to an earlier step updates bounds without moving the cut",
+        );
+        assert(
+          JSON.stringify(
+            JSON.parse(sessionStorage.getItem("mcguide-inspection")).state
+              .ranges,
+          ) === savedCut,
+          "Step navigation never rewrites saved cuts",
+        );
         await settled();
         el("frame").click();
         if (

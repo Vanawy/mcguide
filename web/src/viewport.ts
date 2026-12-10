@@ -470,9 +470,14 @@ export function createViewport(
   resize();
   return {
     show,
-    inspection(state: Inspection, limits: SliceLimits, available: boolean) {
+    inspection(
+      state: Inspection,
+      limits: SliceLimits,
+      available: boolean,
+      current = limits,
+    ) {
       outsideOpacity = state.outsideOpacity / 100;
-      slices.set(state, limits, available);
+      slices.set(state, limits, available, current);
     },
     onBoundary(edit: typeof editBoundary, restore: typeof restoreRanges) {
       editBoundary = edit;

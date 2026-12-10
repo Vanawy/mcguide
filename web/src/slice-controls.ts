@@ -2,6 +2,7 @@ import {
   fitRanges,
   moveBoundary,
   newInspection,
+  sliceView,
   type Axis,
   type Endpoint,
   type Inspection,
@@ -25,9 +26,11 @@ export function createSliceControls(
     [0, 0],
   ];
   let ready = false;
+  let stepLimits = limits;
   const panel = el("slice-panel");
   const bar = el("slice-options");
-  const values = (axis: Axis) => state.ranges[axis] ?? limits[axis];
+  const view = () => sliceView(state.ranges, limits, stepLimits);
+  const values = (axis: Axis) => view().ranges[axis];
   const notify = (kind: InspectionChange) => {
     sync();
     changed(state, kind);
@@ -42,6 +45,7 @@ export function createSliceControls(
   }
 
   function sync() {
+    const displayed = view();
     const active = state.tool === "slices";
     const closing =
       panel.contains(document.activeElement) &&
@@ -63,20 +67,21 @@ export function createSliceControls(
       const row = panel.querySelector<HTMLElement>(
         `[data-slice-axis="${axis}"]`,
       )!;
-      const span = limits[axis][1] - limits[axis][0];
+      const interval = displayed.limits[axis];
+      const span = interval[1] - interval[0];
       row.style.setProperty(
         "--range-start",
-        `${span ? ((range[0] - limits[axis][0]) / span) * 100 : 0}%`,
+        `${span ? ((range[0] - interval[0]) / span) * 100 : 0}%`,
       );
       row.style.setProperty(
         "--range-end",
-        `${span ? ((range[1] - limits[axis][0]) / span) * 100 : 100}%`,
+        `${span ? ((range[1] - interval[0]) / span) * 100 : 100}%`,
       );
       for (const side of [0, 1] as const)
         for (const kind of ["input", "range"] as const) {
           const input = el<HTMLInputElement>(`slice-${axis}-${side}-${kind}`);
-          input.min = String(limits[axis][0]);
-          input.max = String(limits[axis][1]);
+          input.min = String(interval[0]);
+          input.max = String(interval[1]);
           input.disabled = !ready || (kind === "range" && span === 0);
           // Don't replace a partial manual entry during an unrelated redraw.
           if (
@@ -90,8 +95,8 @@ export function createSliceControls(
             // At a collapsed extreme, the only thumb that can expand the range
             // must receive pointer hits, even if its opposite has keyboard focus.
             const expandsFromEdge =
-              (side === 0 && range[0] === limits[axis][1]) ||
-              (side === 1 && range[1] === limits[axis][0]);
+              (side === 0 && range[0] === interval[1]) ||
+              (side === 1 && range[1] === interval[0]);
             input.style.zIndex = expandsFromEdge
               ? "4"
               : document.activeElement === input
@@ -105,7 +110,11 @@ export function createSliceControls(
       el(`${id}-value`).textContent = `${state.outsideOpacity}%`;
     }
     const cuts = state.ranges.flatMap((range, axis) =>
-      range ? [`${"XYZ"[axis]} ${range[0]}…${range[1]}`] : [],
+      range
+        ? [
+            `${"XYZ"[axis]} ${displayed.ranges[axis][0]}…${displayed.ranges[axis][1]}`,
+          ]
+        : [],
     );
     el("slice-summary").textContent = cuts.length
       ? cuts.join(" · ")
@@ -118,7 +127,7 @@ export function createSliceControls(
   function boundary(axis: Axis, side: Endpoint, value: number) {
     state = {
       ...state,
-      ranges: moveBoundary(state.ranges, limits, axis, side, value),
+      ranges: moveBoundary(state.ranges, limits, axis, side, value, stepLimits),
     };
     clearManual(axis);
     notify("ranges");
@@ -206,10 +215,15 @@ export function createSliceControls(
     },
     setLimits(next: SliceLimits, available = true) {
       limits = next;
+      stepLimits = next;
       ready = available;
       state = { ...state, ranges: fitRanges(state.ranges, limits) };
       sync();
       return state;
+    },
+    setStepLimits(next: SliceLimits) {
+      stepLimits = next;
+      sync();
     },
     resetGuide() {
       state = newInspection();

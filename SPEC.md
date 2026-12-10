@@ -72,7 +72,7 @@ toggles Source, including during source editing; modal dialogs take precedence.
 Checked View-menu entries reflect these states.
 
 Ranges use inclusive integer block coordinates, with equal endpoints retaining
-one complete layer. Endpoints stop at each other and guide bounds. Dragging
+one complete layer. Endpoints stop at each other and the displayed step bounds. Dragging
 updates actual textured geometry and newly exposed faces before release; camera
 motion is independent and never automatic. Outside context uses the selected
 step only and fades once, without accumulating colors through excluded layers.
@@ -82,6 +82,12 @@ each tab and reset on opening another guide. Guide source, exported text,
 materials, and thumbnails remain unaffected. The complete keyboard, input,
 framing, and visibility contract is in the
 [slice inspection specification](docs/specs/slice-inspection.md).
+
+Slice bounds follow the selected step when unrestricted. Explicit cut coordinates
+persist across step changes; an untouched endpoint remains unrestricted as later
+steps expand. Numbers, sliders, and the gizmo use the same displayed interval.
+Saved cuts outside the current step stay editable and may produce an empty slice.
+See the [selected-step bounds amendment](docs/specs/slice-inspection.md#selected-step-bounds-amendment--2026-12-10).
 
 Additions use a green overlay; removals use distinguishable red ghosts from the previous snapshot, including the removed block's previous state. Replacements show both without an unreadable coplanar artifact. Overlays respect the active slices. Operation signs, material names, and quantities remain in the instruction log; the viewport omits the redundant Added/Removed legend. A toggle hides change overlays, with a visible `H` key hint. The shortcut operates outside text fields, source editing, menus, and dialogs.
 

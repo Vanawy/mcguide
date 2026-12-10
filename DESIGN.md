@@ -275,6 +275,11 @@ The instruction panel combines step navigation, the step count, the progress rin
 
 Resources and Collapse form one quiet action group at the right of the instructions header, separated by 8px. Step navigation and progress stay together at the left. At narrow pane widths the action group wraps intact onto a right-aligned second row. DOM/focus order follows navigation, Resources, Collapse. Resources remains available while instructions are collapsed, and its tooltip identifies the whole-build scope.
 
+Unrestricted slice boundaries follow the selected step's occupied bounds, so
+future construction does not stretch its box or Properties ranges. Explicit cuts
+remain absolute across steps and stay editable when outside the current geometry.
+The same projected interval drives the numbers, sliders, handles, and box.
+
 ### Editor, dialogs, and diagnostics
 
 CodeMirror uses the same neutral surfaces and selection palette as the app, while preserving source syntax highlighting, icon completions, and folding. Description prose uses the existing blue foreground and a translucent blue line tint; field-like prose has the same treatment, while actual step metadata, changes, and comments keep syntax coloring. A compact persistent source hint explains that step fields precede `description:`. Description fills stay translucent so green text selection remains visible. Native dialogs preserve focus behavior and limit their height to the viewport. Diagnostics use red or amber surfaces with explicit messages. Reduced-motion preferences disable CSS transitions; this documentation does not claim that Three.js camera motion is disabled.

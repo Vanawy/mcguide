@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 import { createSliceGizmo } from "../src/slice-gizmo.ts";
 import {
+  sliceView,
   newInspection,
   restoreInspection,
   fitRanges,
@@ -16,6 +17,72 @@ const limits = [
   [0, 10],
 ];
 const full = [null, null, null];
+const guideBounds = [
+  [-4, 10],
+  [-5, 126],
+  [-16, 9],
+];
+const deckBounds = [
+  [5, 10],
+  [-5, -5],
+  [5, 9],
+];
+assert.deepEqual(
+  sliceView(full, guideBounds, deckBounds),
+  {
+    ranges: deckBounds,
+    limits: deckBounds,
+  },
+  "An uncut early step does not include future guide space",
+);
+const cutDeck = moveBoundary(full, guideBounds, 0, 0, 7, deckBounds);
+assert.deepEqual(cutDeck, [[7, 10], null, null]);
+assert.deepEqual(
+  sliceView(cutDeck, guideBounds, deckBounds).ranges[0],
+  [7, 10],
+);
+assert.deepEqual(
+  sliceView(cutDeck, guideBounds, [
+    [-4, 10],
+    [-5, 126],
+    [-16, 9],
+  ]).ranges[0],
+  [7, 10],
+  "An explicit cut survives a later step with larger bounds",
+);
+const restoredDeck = moveBoundary(cutDeck, guideBounds, 0, 0, 5, deckBounds);
+assert.deepEqual(
+  restoredDeck,
+  full,
+  "Returning to the current step edge clears that cut",
+);
+const upperCut = moveBoundary(full, guideBounds, 0, 1, 8, deckBounds);
+assert.deepEqual(
+  upperCut,
+  [[-4, 8], null, null],
+  "An untouched endpoint stays unrestricted for future steps",
+);
+assert.deepEqual(
+  sliceView(upperCut, guideBounds, deckBounds).ranges[0],
+  [5, 8],
+);
+const absentCut = [[2, 3], null, null];
+assert.deepEqual(
+  sliceView(absentCut, guideBounds, deckBounds).ranges[0],
+  [2, 3],
+  "Cuts outside the selected step remain truthful and editable, rather than silently moving",
+);
+assert.deepEqual(
+  absentCut,
+  [[2, 3], null, null],
+  "Display projection does not rewrite saved cuts",
+);
+assert.deepEqual(
+  moveBoundary(full, guideBounds, 1, 1, 126, deckBounds),
+  full,
+  "A single-layer step cannot accidentally edit a distant future boundary",
+);
+
 const scene = new THREE.Scene();
 const gizmo = createSliceGizmo(scene, ["#b42332", "#286140", "#245fa5"]);
 const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 100);

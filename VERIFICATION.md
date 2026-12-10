@@ -402,3 +402,45 @@ reports zero missing. Capture reproduction remains in the dev fixtures. Minecraf
 assets and private filesystem paths remain outside versioned files.
 
 No commit, push, or deployment was performed.
+
+## Selected-step slice bounds — 2026-12-10
+
+Follow-up to production witch-farm screenshots: Frame build correctly fitted the
+selected deck, but the inspection box and Properties retained future guide space
+up to Y=126. The user approved selected-step display bounds with saved cuts
+preserved across navigation.
+
+Unrestricted endpoints now use Rust's selected snapshot bounds. Explicit cuts
+remain absolute in the existing saved metadata; untouched endpoints remain
+unrestricted as later steps expand. Properties, summary, sliders, and cube handles
+consume the same display projection. Saved cuts outside another step remain
+editable and can leave an empty selection. Camera framing remains explicit.
+
+Passed:
+
+- Production WASM/frontend build and TypeScript; all ten npm checks; formatting
+  and diff whitespace checks. The production build keeps its existing chunk-size
+  advisory. Rust sources and the format are unchanged.
+- Pure view-state checks cover the negative single-layer deck, unrestricted
+  endpoints, current-step edge restoration, cuts across larger steps, and cuts
+  outside another step without mutation of saved coordinates.
+- Actual browser controls cover step-relative limits and summary, expanded later
+  bounds, returning to earlier bounds, unchanged saved cut records, existing
+  keyboard/pointer handlers, empty selections, Reset, and live textured updates.
+- Two actual reloaded app tabs retain separate guides and inspection settings;
+  opening another guide resets inspection.
+- The actual witch-farm guide renders its first changing step with X=5…10,
+  Y=-5…-5, Z=5…9, and matching Y Max handle metadata. Its box surrounds the deck
+  instead of future empty space. The private guide and local assets remain
+  outside the repository. Desktop capture: 1918×900; workshop: 1440×1000 and
+  390×900. The narrow screenshot uses the previously documented canvas-readback
+  option; this is not physical-device touch verification.
+
+Standards review found no issues. Spec review found a Properties-summary mismatch
+with unrestricted stored endpoints; its display projection and dedicated browser
+assertion are fixed and independently rechecked. Scoped source detection has no
+findings; it does not establish parsed-page contrast.
+
+A fresh Impeccable finish review returned `ship` for the scoped refinement.
+No material visual fixes remain. Commit, push, and deployment were authorized
+separately after this verification.
