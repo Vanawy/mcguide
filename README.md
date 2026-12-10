@@ -11,7 +11,8 @@ previews, slices, and material counts.
    [simple guide](examples/simple.mcguide).
 2. Choose **Download game assets** for textures, or **Use local files…** for
    assets already on your device.
-3. Use **Previous / Next** to follow the guide. Open **View → Slices** to look inside.
+3. Use **Previous / Next** to follow the guide. Choose **Slices** in the left
+   toolbar (**Alt+1**) to look inside.
 
 ## Example
 
@@ -28,9 +29,9 @@ begin
 end
 ```
 
-| Step previews                                                                            | Slices and source                                                                                        |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [![Step-by-step bridge guide](docs/images/guide-view.webp)](docs/images/guide-view.webp) | [![Sliced structure with source editor](docs/images/slices-editor.webp)](docs/images/slices-editor.webp) |
+| Step previews                                                                            | Slices and source                                                                                                  |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| [![Step-by-step bridge guide](docs/images/guide-view.webp)](docs/images/guide-view.webp) | [![Slice box, outside opacity, and source editor](docs/images/slices-editor.webp)](docs/images/slices-editor.webp) |
 
 ## Documentation
 

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Slice color regression</title>
+  </head>
+  <body>
+    <pre id="result">Checking retained colors…</pre>
+    <script type="module">
+      import * as THREE from "three";
+      import { createAssets } from "/src/assets.ts";
+      import { createScene } from "block-model-renderer";
+      import {
+        createSliceCompositor,
+        nearestContextSurface,
+      } from "/src/slice-compositor.ts";
+      const result = document.getElementById("result");
+      const assert = (value, message) => {
+        if (!value) throw Error(message);
+      };
+      try {
+        const renderer = new THREE.WebGLRenderer({
+          preserveDrawingBuffer: true,
+          antialias: new URLSearchParams(location.search).has("aa"),
+        });
+        renderer.setSize(256, 256);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        document.body.append(renderer.domElement);
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color("#aab8c3");
+        const outside = new THREE.Scene(),
+          overlays = new THREE.Scene();
+        const compositor = createSliceCompositor(renderer);
+        const camera = new THREE.OrthographicCamera(-3, 3, 3, -3, 0.1, 100);
+        camera.position.set(6, 5, 8);
+        camera.lookAt(0, 0, 0);
+        const concrete = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          new THREE.MeshBasicMaterial({ color: "#795e43" }),
+        );
+        scene.add(concrete);
+        // A context surface outside the view enables the context pass without
+        // legitimately covering any retained pixel.
+        const context = new THREE.Group();
+        const far = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          new THREE.MeshBasicMaterial({ color: "#bd5540" }),
+        );
+        far.position.set(-50, -50, -50);
+        context.add(far);
+        nearestContextSurface(context);
+        outside.add(context);
+        const copy = document.createElement("canvas");
+        copy.width = copy.height = 256;
+        function paint(opacity) {
+          compositor.render(scene, outside, overlays, camera, opacity);
+          const ctx = copy.getContext("2d");
+          ctx.drawImage(renderer.domElement, 0, 0);
+          return ctx.getImageData(0, 0, 256, 256).data;
+        }
+        function compare(a, b, label) {
+          let max = 0,
+            changed = 0,
+            sample;
+          for (let i = 0; i < a.length; i += 4) {
+            const delta = Math.max(
+              ...[0, 1, 2].map((c) => Math.abs(a[i + c] - b[i + c])),
+            );
+            if (delta > max) {
+              max = delta;
+              sample = {
+                direct: [...a.slice(i, i + 3)],
+                context: [...b.slice(i, i + 3)],
+              };
+            }
+            if (delta > 3) changed++;
+          }
+          assert(
+            max <= 3,
+            label +
+              ": retained colors changed " +
+              JSON.stringify({ max, changed, sample }),
+          );
+          return { max, changed, sample };
+        }
+        const basic = compare(paint(0), paint(0.1), "Mid-tone basic material");
+        scene.remove(concrete);
+        const file = await fetch("/__fixture_assets");
+        assert(
+          file.ok && file.headers.get("content-type")?.includes("zip"),
+          "Start fixture proxy with MCGUIDE_FIXTURE_JAR",
+        );
+        const assets = createAssets();
+        const prepared = await assets.prepare(
+          new File([await file.blob()], "fixture.jar"),
+          [],
+        );
+        const handle = await createScene(
+          prepared,
+          [
+            { id: "stone", pos: [-1, 0, 0] },
+            { id: "oak_planks", pos: [0, 0, 0] },
+            { id: "grass_block", pos: [1, 0, 0] },
+            { id: "water", pos: [-1, 0, 1] },
+            { id: "glass", pos: [0, 0, 1] },
+            { id: "redstone_wire", pos: [1, 0, 1] },
+          ],
+          { lighting: "item", animate: false, optimize: true },
+        );
+        handle.group.scale.setScalar(1 / 16);
+        scene.add(handle.group);
+        const direct = paint(0);
+        const actual = [0.1, 0.25, 0.5, 1, 0].map((opacity) => ({
+          opacity,
+          ...compare(
+            direct,
+            paint(opacity),
+            "Minecraft textures at " + opacity,
+          ),
+        }));
+        scene.remove(handle.group);
+        handle.dispose();
+        const transparent = [];
+        camera.position.set(0, 0, 10);
+        camera.lookAt(0, 0, 0);
+        far.position.set(0, 0, -2);
+        far.scale.setScalar(4);
+        for (const id of ["water", "red_stained_glass"]) {
+          const retained = await createScene(
+            prepared,
+            [{ id, pos: [0, 0, 0] }],
+            { lighting: "item", animate: false, optimize: true },
+          );
+          retained.group.scale.setScalar(1 / 16);
+          scene.add(retained.group);
+          const baseline = paint(0);
+          const checks = [0.1, 0.5, 1, 0].map((opacity) => {
+            const current = paint(opacity);
+            // Restrict comparison to the retained block silhouette: outside
+            // pixels are expected to show the surrounding context.
+            let max = 0,
+              sampled = 0;
+            const solidPixel = (offset) =>
+              [0, 1, 2].some(
+                (c) => Math.abs(baseline[offset + c] - [170, 184, 195][c]) > 30,
+              );
+            for (let y = 1; y < 255; y++)
+              for (let x = 1; x < 255; x++) {
+                const offset = (y * 256 + x) * 4;
+                if (
+                  ![
+                    offset,
+                    offset - 4,
+                    offset + 4,
+                    offset - 1024,
+                    offset + 1024,
+                  ].every(solidPixel)
+                )
+                  continue;
+                sampled++;
+                for (let c = 0; c < 3; c++)
+                  max = Math.max(
+                    max,
+                    Math.abs(baseline[offset + c] - current[offset + c]),
+                  );
+              }
+            assert(sampled > 100, `${id}: test must cover retained pixels`);
+            assert(
+              max <= 3,
+              `${id}: context behind retained transparent surface changed its color at ${opacity} (max ${max})`,
+            );
+            return { opacity, max };
+          });
+          transparent.push({ id, checks });
+          // Context really in front must still fade once over transparency.
+          far.position.z = 2;
+          const covered = paint(0.5);
+          const center = (112 * 256 + 144) * 4;
+          assert(
+            [0, 1, 2].some(
+              (c) => Math.abs(covered[center + c] - baseline[center + c]) > 10,
+            ),
+            `${id}: context in front should remain visible`,
+          );
+          far.position.z = -2;
+          scene.remove(retained.group);
+          retained.dispose();
+        }
+        result.textContent =
+          "PASS " + JSON.stringify({ basic, actual, transparent });
+        result.style.cssText =
+          "position:fixed;right:4px;bottom:4px;background:#2e6944;color:white;padding:8px;max-width:90vw;white-space:pre-wrap";
+      } catch (error) {
+        result.textContent = String(error.stack ?? error);
+        result.style.cssText = "color:#b42332;white-space:pre-wrap";
+      } finally {
+        if (window.__fixtureToken)
+          await fetch(`/__fixture_done?token=${window.__fixtureToken}`);
+      }
+    </script>
+  </body>
+</html>

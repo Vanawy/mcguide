@@ -37,3 +37,20 @@ Resources/combined-step checks cover the extension. See the
 [contract](docs/specs/exclude-materials.md) and [verification](VERIFICATION.md).
 The separately reported [error-feedback issue](docs/specs/error-feedback.md)
 remains pending.
+
+## Planned features under specification
+
+- [Slice inspection rework](docs/specs/slice-inspection.md): includes an
+  Adobe-style viewport toolbar, six box-shaped boundary handles, paired ranges,
+  and non-stacking outside context. Approved through Q31 and implemented locally;
+  automated/browser checks and independent standards/spec/visual reviews are
+  complete. The review's slider-overlap finding is fixed and rechecked.
+- [Non-block guide items](docs/specs/guide-items.md): next after slices. Display
+  co-located items alongside blocks and count them in Resources. Detailed
+  semantics and implementation remain to be specified.
+
+## Deferred features
+
+- [Native CLI structure rendering](docs/specs/native-cli-rendering.md): Rust-only
+  image export of the structure, with no browser/Node.js dependency or web UI.
+  Not yet specified, prioritized, or implemented.

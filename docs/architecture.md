@@ -24,6 +24,14 @@ Source-step recovery remains independent of the construction step displayed by a
 combined group. Native/CLI snapshots retain logical blocks; reader projection
 never changes ECS occupancy or source.
 
+Slice inspection is browser view state: coordinate controls and tab recovery
+live in `slice-state`/`slice-controls`, screen-space interaction in `slice-handles`,
+box/cube geometry in `slice-gizmo`, and nearest-surface context composition in
+`slice-compositor`. The viewport
+rebuilds culled scenes through a latest-position queue, committing textured
+updates while dragging. These modules consume Rust snapshots; they do not replay
+steps, simulate blocks, resolve placeholders, or calculate resource requirements.
+
 See the [product specification](../SPEC.md) for architectural requirements,
 [glossary](../GLOSSARY.md) for domain terms, [roadmap](../IMPLEMENTATION.md) for
 progress, and [UI conventions](../DESIGN.md) for the light theme shared across the

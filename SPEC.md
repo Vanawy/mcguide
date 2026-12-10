@@ -56,9 +56,32 @@ The agreed essentials are:
 
 ### Viewport and slices
 
-The viewport provides orbit, pan, zoom, frame-build, adjacent Perspective/Orthographic mode buttons, and a clickable orientation gizmo without an opaque backplate. Checked items in the View menu reflect whether Slices, Instructions, and Source are open. Alt+1, Alt+2, and Alt+3 toggle these panes respectively, including during source editing; dialog input takes precedence. Projection, frame-build, and highlight controls share the application header instead of a separate viewport toolbar. Clicking a cardinal direction snaps to its orthographic view; subsequent orbiting remains available. Camera controls operate on viewing only.
+The viewport provides orbit, pan, zoom, frame-build, a Perspective/Orthographic
+switch, and a clickable signed-axis orientation gizmo without an opaque
+backplate. Projection, frame-build, and Highlight changes remain in the application
+header. Clicking a cardinal direction snaps to its orthographic view; subsequent
+orbiting remains available. Camera controls operate on viewing only.
 
-Slice controls expose inclusive minimum/maximum block coordinates along X, Y, and Z, with sliders and numeric input. Axis buttons display only X, Y, or Z in red, green, and blue; full direction names remain in tooltips and accessible labels. Equal bounds select one layer; ranges reveal a slab or box. A reset restores the whole build. Slices remain independent of camera rotation and persist while changing steps. The app must rebuild visibility/culling so newly exposed faces are visible. Slicing does not change stored block states or exported guide text.
+A left vertical toolbar offers Navigation (hand icon) and Slices. Activating
+Slices shows its contextual top settings bar, an axis-colored dashed bounding
+box with transparent gaps, and six 3D cube grips. Axis/value labels appear on
+hover, focus, or drag. Properties exposes all three dual-handle ranges
+with paired Min/Max inputs. Outside opacity is synchronized between Properties
+and the top bar. Alt+1 toggles the tool, Alt+2 toggles Instructions, and Alt+3
+toggles Source, including during source editing; modal dialogs take precedence.
+Checked View-menu entries reflect these states.
+
+Ranges use inclusive integer block coordinates, with equal endpoints retaining
+one complete layer. Endpoints stop at each other and guide bounds. Dragging
+updates actual textured geometry and newly exposed faces before release; camera
+motion is independent and never automatic. Outside context uses the selected
+step only and fades once, without accumulating colors through excluded layers.
+Leaving Slices preserves cuts; Reset restores full ranges but preserves opacity.
+Ranges, opacity, active tool, and Properties visibility recover independently in
+each tab and reset on opening another guide. Guide source, exported text,
+materials, and thumbnails remain unaffected. The complete keyboard, input,
+framing, and visibility contract is in the
+[slice inspection specification](docs/specs/slice-inspection.md).
 
 Additions use a green overlay; removals use distinguishable red ghosts from the previous snapshot, including the removed block's previous state. Replacements show both without an unreadable coplanar artifact. Overlays respect the active slices. Operation signs, material names, and quantities remain in the instruction log; the viewport omits the redundant Added/Removed legend. A toggle hides change overlays, with a visible `H` key hint. The shortcut operates outside text fields, source editing, menus, and dialogs.
 
@@ -192,6 +215,25 @@ The intended workflow remains browser-only, with guide validation, unsaved-work 
 Q80–Q84 specify `#url=<percent-encoded absolute URL>`, rejecting duplicate/conflicting embedded/external inputs. After disclosure/recovery, show the target and require explicit Load before contacting it. Allow arbitrary HTTPS hosts under browser CORS rules, omit Fetch credentials/authorization/referrer, reject URL userinfo, and use no application proxy. Initially reject redirects and obvious loopback/private/link-local literals or local hostnames after URL canonicalization; this is not a guarantee about arbitrary DNS resolution.
 
 Q85–Q89 add cancellable remote downloads without fixed byte caps or automatic timeouts; strict UTF-8 guide text regardless of filename/MIME; the shared import/LF/name/unsaved-work rules using the exact staged response without a second fetch; locator removal only after success; File → Open URL… with Load and Copy URL link; and deferred expected-content-hash pinning. Q90 also rejects unspecified, carrier-shared, and deprecated IPv6 site-local literals, including mapped IPv4 classification. Regular Copy share link remains an embedded snapshot. Concrete filename/destination cases and acceptance scenarios are approved at Q92 in [the sharing contract](docs/specs/url-sharing.md). Findings and limitations are recorded in [remote guide loading research](docs/research/remote-guide-loading.md); implementation is included in v2.
+
+## Planned features under specification
+
+- **Slice inspection rework:** draggable boundaries, outside-context opacity,
+  and an Adobe-style viewport toolbar. Approved through Q31 and implemented
+  locally with automated/browser checks and independent review complete. See the
+  [slice UX contract](docs/specs/slice-inspection.md).
+- **Non-block guide items — next after slices:** display items in the 3D view,
+  allow multiple items at the same coordinate as each other or a placed block,
+  and include items in Resources. Syntax, rendering, and accounting semantics
+  need a separate interview; see [the feature note](docs/specs/guide-items.md).
+
+## Deferred features
+
+- **Native CLI structure rendering:** export an image of the Minecraft structure
+  using Rust without browser or JavaScript runtime dependencies. Reuse shared
+  guide logic; exclude web-interface screenshots. The render command, model
+  coverage, graphics backend, and priority need a later specification. See the
+  [deferred feature note](docs/specs/native-cli-rendering.md).
 
 ## Out of scope
 

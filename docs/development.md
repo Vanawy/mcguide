@@ -89,6 +89,7 @@ npm --prefix web run test:editor
 npm --prefix web run test:drafts
 npm --prefix web run test:panes
 npm --prefix web run test:orientation
+npm --prefix web run test:slices
 ```
 
 See [VERIFICATION.md](../VERIFICATION.md) for what has actually been checked and
@@ -96,6 +97,10 @@ the [browser fixture instructions](../web/scripts/fixtures/README.md) for render
 regressions.
 
 ## Build for hosting
+
+Deploy only a committed revision. Build release inputs from that revision and
+record its full commit hash with the release. Commit and push require user
+approval; deployment approval does not authorize either Git operation.
 
 ```sh
 npm --prefix web run build

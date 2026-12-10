@@ -19,6 +19,12 @@ import {
   type RegionTarget,
 } from "./spatial";
 import { isPlaceholder } from "./substitutions";
+import { createSliceHandles } from "./slice-handles";
+import {
+  createSliceCompositor,
+  nearestContextSurface,
+} from "./slice-compositor";
+import type { Inspection, SliceLimits, Axis, Endpoint } from "./slice-state";
 
 const inSlice = (block: PlacedBlock, ranges: SliceRanges) =>
   block.pos.every(
@@ -75,7 +81,43 @@ export function createViewport(
   const axes = createSceneAxes(scene, host, axisColors);
   const content = new THREE.Group();
   scene.add(content);
-  const spatial = spatialHelpers(scene, host);
+  const overlayScene = new THREE.Scene();
+  const outsideScene = new THREE.Scene();
+  const compositor = createSliceCompositor(renderer);
+  const spatial = spatialHelpers(overlayScene, host);
+  let editBoundary = (_axis: Axis, _side: Endpoint, _value: number) => {};
+  let restoreRanges = (_ranges: SliceRanges) => {};
+  const slices = createSliceHandles(
+    host,
+    overlayScene,
+    axisColors,
+    () => camera,
+    (axis, side, value) => editBoundary(axis, side, value),
+    (ranges) => restoreRanges(ranges),
+    (active) => {
+      controls.enabled = !active;
+    },
+  );
+  let outsideOpacity = 0;
+  type Preview = {
+    assets: PreparedAssets | null;
+    snapshot: Snapshot;
+    ranges: SliceRanges;
+    highlight: boolean;
+    frameAfter: boolean;
+    outside: boolean;
+  };
+  let requested: Preview | null = null;
+  let rendered: Preview | null = null;
+  let building = false;
+  const updating = document.getElementById("slice-updating");
+  const empty = document.getElementById("slice-empty");
+  const geometryMatches = (a: Preview, b: Preview) =>
+    a.assets === b.assets &&
+    a.snapshot === b.snapshot &&
+    a.highlight === b.highlight &&
+    JSON.stringify(a.ranges) === JSON.stringify(b.ranges) &&
+    (!b.outside || a.outside);
   let synthetic: ReturnType<typeof placeholderScene>[] = [];
   const gizmoHost = document.createElement("div");
   gizmoHost.className = "orientation-gizmo";
@@ -175,71 +217,175 @@ export function createViewport(
   }
   function clear() {
     generation++;
+    requested = rendered = null;
+    if (empty) empty.hidden = true;
+    if (updating) updating.hidden = true;
     for (const handle of handles) handle.dispose();
     handles = [];
     synthetic.forEach((h) => h.dispose());
     synthetic = [];
   }
 
-  async function show(
+  function frameBounds(snapshot: Snapshot, ranges: SliceRanges) {
+    const box = new THREE.Box3(),
+      full = new THREE.Box3();
+    for (const block of snapshot.blocks) {
+      const cell = cellBounds({ min: block.pos, max: block.pos });
+      full.union(cell);
+      if (inSlice(block, ranges)) box.union(cell);
+    }
+    if (empty) empty.hidden = !box.isEmpty() || !snapshot.blocks.length;
+    bounds = !box.isEmpty()
+      ? box
+      : !full.isEmpty()
+        ? full
+        : cellBounds({ min: [-1, 0, -1], max: [1, 1, 1] });
+  }
+
+  function show(
     assets: PreparedAssets | null,
     snapshot: Snapshot,
     ranges: SliceRanges,
     highlight: boolean,
     frameAfter = false,
+    opacity = 0,
   ) {
-    const ticket = ++generation;
+    outsideOpacity = opacity / 100;
+    frameBounds(snapshot, ranges);
+    if (frameAfter) frame();
+    const next: Preview = {
+      assets,
+      snapshot,
+      ranges: structuredClone(ranges),
+      highlight,
+      frameAfter: false,
+      outside: opacity > 0,
+    };
+    if (rendered && geometryMatches(rendered, next) && !building) return;
+    // Cancel obsolete guide/step builds, but never repeatedly cancel the same
+    // snapshot during dragging: a completed textured slice must reach the screen
+    // before we build the latest pending position.
+    if (
+      requested &&
+      (requested.snapshot !== snapshot || requested.assets !== assets)
+    )
+      generation++;
+    requested = next;
+    if (!building) void drain();
+  }
+
+  async function drain() {
+    building = true;
+    const indicator = window.setTimeout(() => {
+      if (updating) updating.hidden = false;
+    }, 120);
+    while (requested) {
+      const request = requested;
+      if (rendered && geometryMatches(rendered, request)) {
+        requested = null;
+        break;
+      }
+      await build(request);
+      if (requested === request) requested = null;
+    }
+    window.clearTimeout(indicator);
+    if (updating) updating.hidden = true;
+    building = false;
+  }
+
+  async function build(request: Preview) {
+    const { assets, snapshot, ranges, highlight } = request;
+    const ticket = generation;
     const canceled = () => ticket !== generation;
     report("Building preview…");
     const next: SceneHandle[] = [];
     const helpers: ReturnType<typeof placeholderScene>[] = [];
+    const attach: {
+      group: THREE.Group;
+      parent: THREE.Group | THREE.Scene;
+      model: boolean;
+    }[] = [];
+    async function model(
+      blocks: PlacedBlock[],
+      parent: THREE.Group | THREE.Scene,
+      context = false,
+    ) {
+      const placeholders = blocks.filter((b) => isPlaceholder(b.state.id));
+      if (placeholders.length) {
+        const helper = placeholderScene(placeholders);
+        const release = context
+          ? nearestContextSurface(helper.group)
+          : () => {};
+        helpers.push({
+          group: helper.group,
+          dispose() {
+            release();
+            helper.dispose();
+          },
+        });
+        attach.push({ group: helper.group, parent, model: false });
+      }
+      const concrete = blocks.filter((b) => !isPlaceholder(b.state.id));
+      if (!assets || !concrete.length || canceled()) return;
+      const handle = await createScene(assets, sceneBlocks(concrete), {
+        lighting: "item",
+        animate: false,
+        optimize: true,
+        technical: true,
+        shouldCancel: canceled,
+      });
+      if (!handle) return;
+      const release = context ? nearestContextSurface(handle.group) : () => {};
+      next.push({
+        ...handle,
+        dispose() {
+          release();
+          handle.dispose();
+        },
+      });
+      attach.push({ group: handle.group, parent, model: true });
+    }
     try {
       const visibleBlocks = snapshot.blocks.filter((block) =>
         inSlice(block, ranges),
       );
-      const unassigned = visibleBlocks.filter((b) => isPlaceholder(b.state.id));
-      if (unassigned.length) helpers.push(placeholderScene(unassigned));
-      const base = assets
-        ? await createScene(
-            assets,
-            sceneBlocks(
-              visibleBlocks.filter((b) => !isPlaceholder(b.state.id)),
-            ),
-            {
-              lighting: "item",
-              animate: false,
-              optimize: true,
-              technical: true,
-              shouldCancel: canceled,
-            },
-          )
-        : null;
-      if (base) next.push(base);
+      await model(visibleBlocks, content);
+      if (request.outside && !canceled())
+        await model(
+          snapshot.blocks.filter((block) => !inSlice(block, ranges)),
+          outsideScene,
+          true,
+        );
       if (highlight && !canceled()) {
         for (const [blocks, color, removed] of [
           [snapshot.added, themeColor("--overlay-added"), false],
           [snapshot.removed, themeColor("--overlay-removed"), true],
         ] as const) {
           const visible = blocks.filter((block) => inSlice(block, ranges));
-          if (!visible.length) continue;
           const markers = visible.filter((b) => isPlaceholder(b.state.id));
-          if (markers.length) helpers.push(placeholderScene(markers, color));
-          const overlay = assets
-            ? await createScene(
-                assets,
-                sceneBlocks(
-                  visible.filter((b) => !isPlaceholder(b.state.id)),
-                  true,
-                ),
-                {
-                  lighting: "off",
-                  animate: false,
-                  optimize: true,
-                  shouldCancel: canceled,
-                },
-              )
-            : null;
+          if (markers.length) {
+            const helper = placeholderScene(markers, color);
+            helpers.push(helper);
+            attach.push({
+              group: helper.group,
+              parent: overlayScene,
+              model: false,
+            });
+          }
+          const concrete = visible.filter((b) => !isPlaceholder(b.state.id));
+          if (!assets || !concrete.length || canceled()) continue;
+          const overlay = await createScene(
+            assets,
+            sceneBlocks(concrete, true),
+            {
+              lighting: "off",
+              animate: false,
+              optimize: true,
+              shouldCancel: canceled,
+            },
+          );
           if (!overlay) continue;
+          const overlayMaterials: THREE.Material[] = [];
           overlay.group.traverse((object) => {
             if (!(object instanceof THREE.Mesh)) return;
             const old = Array.isArray(object.material)
@@ -253,39 +399,46 @@ export function createViewport(
               depthTest: false,
               depthWrite: false,
             });
+            overlayMaterials.push(object.material);
             object.renderOrder = removed ? 21 : 22;
             for (const material of old) material.dispose();
           });
-          next.push(overlay);
+          next.push({
+            ...overlay,
+            dispose() {
+              overlayMaterials.forEach((material) => material.dispose());
+              overlay.dispose();
+            },
+          });
+          attach.push({
+            group: overlay.group,
+            parent: overlayScene,
+            model: true,
+          });
         }
       }
       if (canceled()) {
-        next.forEach((handle) => handle.dispose());
+        next.forEach((h) => h.dispose());
         helpers.forEach((h) => h.dispose());
         return;
       }
-      for (const handle of handles) handle.dispose();
+      handles.forEach((h) => h.dispose());
       synthetic.forEach((h) => h.dispose());
-      synthetic = helpers;
       handles = next;
-      for (const handle of handles) {
-        handle.group.scale.setScalar(1 / 16);
-        content.add(handle.group);
+      synthetic = helpers;
+      for (const { group, parent, model } of attach) {
+        if (model) group.scale.setScalar(1 / 16);
+        parent.add(group);
       }
-      for (const h of synthetic) content.add(h.group);
-      content.updateMatrixWorld(true);
-      const box = new THREE.Box3();
-      for (const block of visibleBlocks)
-        box.union(cellBounds({ min: block.pos, max: block.pos }));
-      bounds = box.isEmpty()
-        ? cellBounds({ min: [-1, 0, -1], max: [1, 1, 1] })
-        : box;
+      scene.updateMatrixWorld(true);
+      outsideScene.updateMatrixWorld(true);
+      overlayScene.updateMatrixWorld(true);
       grid.position.y = bounds.min.y - 0.015;
       axes.setFloor(grid.position.y);
-      if (frameAfter) frame();
+      rendered = request;
       report(`${snapshot.blocks.length.toLocaleString()} blocks`);
     } catch (error) {
-      next.forEach((handle) => handle.dispose());
+      next.forEach((h) => h.dispose());
       helpers.forEach((h) => h.dispose());
       if (!canceled())
         report(
@@ -296,12 +449,19 @@ export function createViewport(
   renderer.setAnimationLoop((time) => {
     const dt = Math.min(0.1, (time - lastTime) / 1000);
     lastTime = time;
-    if (helper.animating) {
+    if (helper.animating && !slices.dragging) {
       helper.update(dt);
       controls.target.copy(helper.center);
-    } else controls.update();
+    } else if (!slices.dragging) controls.update();
     for (const handle of handles) handle.sortTranslucent(camera);
-    renderer.render(scene, camera);
+    compositor.render(
+      scene,
+      outsideScene,
+      overlayScene,
+      camera,
+      outsideOpacity,
+    );
+    slices.update();
     spatial.update(camera);
     axes.update(camera);
     helper.center.copy(controls.target);
@@ -310,6 +470,14 @@ export function createViewport(
   resize();
   return {
     show,
+    inspection(state: Inspection, limits: SliceLimits, available: boolean) {
+      outsideOpacity = state.outsideOpacity / 100;
+      slices.set(state, limits, available);
+    },
+    onBoundary(edit: typeof editBoundary, restore: typeof restoreRanges) {
+      editBoundary = edit;
+      restoreRanges = restore;
+    },
     frame,
     frameRegion(target: RegionTarget) {
       frame(cellBounds(target));
@@ -323,6 +491,8 @@ export function createViewport(
     },
     dispose() {
       clear();
+      slices.dispose();
+      compositor.dispose();
       spatial.dispose();
       axes.dispose();
       observer.disconnect();

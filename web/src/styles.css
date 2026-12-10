@@ -1013,107 +1013,365 @@ button[hidden],
   border-color: var(--warning-border);
   color: var(--warning);
 }
+/* Slice inspection: a narrow tool strip, contextual options, and Properties. */
+.viewport {
+  left: 44px;
+  isolation: isolate;
+}
+.viewport-tools {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 4px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  z-index: 5;
+}
+.tool-button {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  padding: 7px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+.tool-button svg {
+  width: 22px;
+  height: 22px;
+}
+.tool-button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.slice-options {
+  position: absolute;
+  left: 44px;
+  top: 0;
+  right: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 43px;
+  padding: 5px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+.slice-tool-name {
+  font-weight: 700;
+}
+.slice-option-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.slice-options button {
+  font-size: 12px;
+  min-height: 29px;
+}
+.slices-active .viewport {
+  top: 43px;
+}
+.viewport-wrap .viewport-topline {
+  left: 56px;
+}
+.slices-active .viewport-topline {
+  top: auto;
+  bottom: 12px;
+}
+.slices-active .stale-banner {
+  top: 89px;
+}
+.outside-opacity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.outside-opacity input {
+  width: 100px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.outside-opacity output {
+  min-width: 4ch;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 .slice-panel {
   position: absolute;
-  top: 50px;
-  left: 18px;
-  width: 300px;
-  padding: 16px;
+  top: 56px;
+  left: 58px;
+  width: 286px;
+  padding: 14px;
   background: var(--surface);
   border-radius: 9px;
   box-shadow: var(--shadow-overlay);
   z-index: 4;
   resize: both;
   overflow: auto;
-  min-width: min(260px, calc(100% - 36px));
-  max-width: calc(100% - 36px);
-  min-height: min(260px, calc(100% - 62px));
-  max-height: calc(100% - 62px);
+  min-width: min(250px, calc(100% - 70px));
+  max-width: calc(100% - 70px);
+  min-height: min(370px, calc(100% - 68px));
+  max-height: calc(100% - 68px);
 }
 .slice-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-bottom: 8px;
 }
 .slice-heading strong {
-  font-size: 15px;
-}
-.slice-panel p {
-  color: var(--muted);
-  font-size: 12px;
-  margin: 8px 0 13px;
-}
-.axis-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.axis-tabs button {
-  min-width: 0;
   font-size: 14px;
-  padding: 6px;
-  color: var(--axis-color);
 }
-.axis-tabs [data-axis="0"] {
-  --axis-color: var(--removed);
-  --axis-surface: var(--error-soft);
-}
-.axis-tabs [data-axis="1"] {
-  --axis-color: var(--added);
-  --axis-surface: var(--accent-soft);
-}
-.axis-tabs [data-axis="2"] {
-  --axis-color: var(--axis-z);
-  --axis-surface: var(--axis-z-soft);
-}
-.axis-tabs button:hover,
-.axis-tabs button.selected {
-  color: var(--axis-color);
-  background: var(--axis-surface);
-  border-color: var(--axis-color);
-}
-.axis-tabs button.selected {
-  font-weight: 700;
-}
-.slice-enable {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 15px 0 12px;
-  font-size: 13px;
-  color: var(--text);
-}
-.range-row {
-  display: flex;
-  gap: 12px;
-}
-.range-row label {
+.slice-heading button {
+  padding: 4px;
   font-size: 12px;
-  color: var(--muted);
-  flex: 1;
 }
-.range-row input {
+.slice-axis {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  --axis-color: var(--removed);
+}
+.slice-axis[data-slice-axis="1"] {
+  --axis-color: var(--added);
+}
+.slice-axis[data-slice-axis="2"] {
+  --axis-color: var(--axis-z);
+}
+.slice-axis-inputs {
+  display: grid;
+  grid-template-columns: 24px 1fr 1fr;
+  gap: 12px;
+  align-items: end;
+}
+.slice-axis-name {
+  color: var(--axis-color);
+  font-weight: 700;
+  align-self: center;
+  font-size: 14px;
+}
+.slice-axis-inputs label {
+  font-size: 11px;
+  color: var(--muted);
+}
+.slice-axis-inputs input {
+  display: block;
   width: 100%;
-  margin-top: 5px;
-  padding: 7px;
+  margin-top: 3px;
+  padding: 5px 7px;
   background: var(--surface-subtle);
   border: 1px solid var(--border-strong);
   border-radius: 5px;
   color: var(--text);
-  font-size: 14px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
-.range-input {
+.slice-axis-inputs input[aria-invalid="true"] {
+  border-color: var(--removed);
+}
+.dual-range {
+  position: relative;
+  height: 25px;
+  margin: 6px 8px 0;
+}
+.dual-range::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--border) var(--range-start),
+    var(--axis-color) var(--range-start),
+    var(--axis-color) var(--range-end),
+    var(--border) var(--range-end)
+  );
+}
+.dual-range input {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  margin-top: 15px;
-  height: 10px;
-  accent-color: var(--accent);
+  margin: 0;
+  background: none;
+  appearance: none;
+  pointer-events: none;
+  outline-offset: 3px;
+}
+.dual-range input::-webkit-slider-runnable-track {
+  height: 3px;
+  background: transparent;
+}
+.dual-range input::-moz-range-track {
+  height: 3px;
+  background: transparent;
+}
+.dual-range input::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 14px;
+  height: 18px;
+  margin-top: -7px;
+  border: 2px solid var(--axis-color);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: ew-resize;
+}
+.dual-range input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 10px;
+  height: 14px;
+  border: 2px solid var(--axis-color);
+  border-radius: 4px;
+  background: var(--surface);
+  cursor: ew-resize;
+}
+.dual-range input:disabled {
+  opacity: 0.45;
+}
+.slice-input-error {
+  display: block;
+  color: var(--removed);
+  font-size: 11px;
+}
+.slice-input-error:empty {
+  display: none;
+}
+.slice-properties-opacity {
+  padding: 14px 0 10px;
+  border-top: 1px solid var(--border);
+}
+.slice-properties-opacity .outside-opacity {
+  flex-wrap: wrap;
+}
+.slice-properties-opacity .outside-opacity input {
+  flex: 1;
+  min-width: 60px;
 }
 .slice-summary {
-  font-size: 12px;
-  color: var(--accent);
-  margin-top: 13px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
   line-height: 1.6;
+}
+.slice-updating,
+.slice-empty {
+  position: absolute;
+  left: 56px;
+  bottom: 12px;
+  max-width: calc(100% - 68px);
+  background: var(--surface);
+  padding: 5px 9px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+.slice-empty {
+  bottom: 46px;
+}
+.slice-updating {
+  bottom: 80px;
+}
+.slice-handles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.slice-handle {
+  position: absolute;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--axis-color);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  box-shadow: none;
+}
+.slice-handle:hover,
+.slice-handle:focus-visible,
+.slice-handle.dragging {
+  background: transparent;
+  color: var(--axis-color);
+  border-color: transparent;
+}
+.slice-handle.dragging {
+  cursor: grabbing;
+  z-index: 4;
+}
+.slice-handle[data-axis="0"] {
+  --axis-color: var(--removed);
+}
+.slice-handle[data-axis="1"] {
+  --axis-color: var(--added);
+}
+.slice-handle[data-axis="2"] {
+  --axis-color: var(--axis-z);
+}
+.slice-handle-label {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--axis-color);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: var(--shadow-overlay);
+  pointer-events: none;
+  visibility: hidden;
+}
+.slice-handle:hover .slice-handle-label,
+.slice-handle:focus-visible .slice-handle-label,
+.slice-handle.dragging .slice-handle-label {
+  visibility: visible;
+}
+.slice-handle.label-below .slice-handle-label {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+.slice-handle-value {
+  font-variant-numeric: tabular-nums;
+}
+.slice-drag-hint {
+  position: absolute;
+  z-index: 5;
+  padding: 4px 7px;
+  font-size: 11px;
+  color: var(--text);
+  background: var(--surface);
+  border-radius: 4px;
+  box-shadow: var(--shadow-overlay);
+  pointer-events: none;
 }
 .assets-dialog {
   border: 0;
@@ -1496,10 +1754,6 @@ button[hidden],
   .build-log {
     height: var(--instructions-height, 180px);
     max-height: calc(100% - 180px);
-  }
-  .slice-panel {
-    width: min(320px, calc(100% - 24px));
-    left: 12px;
   }
   .stale-banner {
     left: 12px;
@@ -2036,5 +2290,26 @@ button[hidden],
   }
   .guide-dialog .secondary-actions {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 650px) {
+  .slice-panel {
+    min-height: 140px;
+    max-height: 45%;
+  }
+  .slice-options {
+    gap: 8px;
+    padding: 5px 8px;
+    flex-wrap: wrap;
+  }
+  .slice-tool-name {
+    display: none;
+  }
+  .slice-options .outside-opacity input {
+    width: 60px;
+  }
+  .slice-option-actions {
+    gap: 4px;
   }
 }

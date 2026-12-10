@@ -51,7 +51,7 @@ Use `view=readme-build` and `view=readme-slices` at 1440×1000 to capture the
 bridge example with oak choices, actual textures, and settled thumbnails. These
 modes download the official assets into their isolated browser profile and omit
 the visible PASS badge for publication. Failed assertions still show an error.
-The slices view enables Z 0…1 and keeps the source editor visible.
+The slices view retains Z 0…1 and keeps the source editor visible.
 
 Export the captures as `docs/images/guide-view.webp` and
 `docs/images/slices-editor.webp` with `magick INPUT.png -quality 82 OUTPUT.webp`.
@@ -70,3 +70,48 @@ The fast `npm --prefix web run test:drafts` test additionally runs the actual
 application save/recover source against a shared persistence adapter and native
 Node Web Locks, including large sources, legacy recovery, storage failures,
 fallback migration, and ordered writes.
+
+## Slice inspection
+
+Capture `slice-inspection.html` through the fixture proxy for actual control,
+keyboard, numeric validation, handle projection/cancellation, depth-compositing
+pixel checks, live textured updates, and handle accessibility assertions. Use
+`view=editor`, `view=ortho`, or `view=closed` to capture related states. The fixture
+loads real game assets through the normal application asset controls.
+
+Set `MCGUIDE_FIXTURE_JAR` to an existing local client JAR when starting the proxy
+to avoid repeatedly downloading the official archive. The private path is an
+environment variable; no game assets or machine paths enter versioned files.
+Without it, the fixture uses the normal official download workflow. The optional
+fixture endpoint exists only in this development proxy, not the application.
+
+`slice-recovery.html` opens two copies of the actual app, loads different guides
+and inspection settings, reloads both documents, and verifies independent source,
+tool, ranges, opacity, and Properties visibility. It then verifies that opening
+another guide resets inspection. Children close after reporting their results.
+
+Pointer-handler/projection checks stub native pointer capture for synthetic DOM
+events. They do not claim a hardware mouse test or full browser pointer-capture
+verification. Performance observations describe the fixture and available test
+renderer, not a frame-rate guarantee for arbitrary structures or resource packs.
+
+`slice-colors.html` compares direct versus composited retained pixels using actual
+stone/wood/grass, glass, water, and redstone models at 0/10/25/50/100% outside
+opacity. Start the proxy with `MCGUIDE_FIXTURE_JAR` for this focused regression.
+The comparison includes mid-tones and transparent materials, not just RGB
+endpoints. `slice-inspection.html?view=focus` captures the focused cube tooltip;
+idle captures verify that permanent white labels are absent.
+
+For narrow screenshots where headless Chromium omits live WebGL tiles, append
+`capture=readback` to `slice-inspection.html`. This opt-in fixture replaces only
+the displayed canvas with its exact current pixel readback, leaving controls and
+layout intact. Record that limitation with the capture; it does not prove physical
+mobile interaction. Ordinary desktop and README captures do not use this option.
+
+The color fixture also checks context behind retained water and stained glass,
+plus foreground context. Run with `?aa` to cover antialiased targets. Background
+and silhouette-edge pixels are excluded from the retained-surface comparison.
+
+README images are captured from `reader-regressions.html?view=readme-build` and
+`?view=readme-slices` at 1600×1000, using the bridge example and actual assets.
+Convert PNG to WebP and update the adjacent provenance sidecars after inspection.

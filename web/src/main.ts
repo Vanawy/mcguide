@@ -4,7 +4,13 @@ import { layout } from "./layout";
 import { setupAiDisclosure } from "./ai-disclosure";
 import { setupApplicationMenus } from "./menus";
 import { setupPaneResizing, type PaneSizes } from "./pane-resizing";
-import { restoreSlicePreferences } from "./slice-preferences";
+import { createSliceControls } from "./slice-controls";
+import {
+  recoverInspection,
+  saveInspection,
+  type Inspection,
+  type SliceLimits,
+} from "./slice-state";
 import {
   stepGroups,
   groupAt,
@@ -49,8 +55,6 @@ const disclosureReady = setupAiDisclosure(
 );
 
 interface Preferences {
-  ranges: SliceRanges;
-  axis: number;
   highlight: boolean;
   sourceHidden: boolean;
   logCollapsed: boolean;
@@ -70,6 +74,8 @@ interface Draft {
   filename: string;
   savedSource: string;
   choices?: ReaderChoices;
+  workspaceId?: string;
+  inspection?: Inspection;
 }
 
 async function start() {
@@ -111,8 +117,10 @@ async function start() {
   let validationJob: CoreJob | undefined;
   let reader: ReaderUI | undefined;
   let transfers: ReturnType<typeof createGuideTransfers> | undefined;
-  let { ranges, axis } = restoreSlicePreferences(preferences);
-  let limits: [[number, number], [number, number], [number, number]] = [
+  let workspaceId = saved?.workspaceId ?? crypto.randomUUID();
+  let inspection = recoverInspection(workspaceId, saved?.inspection);
+  let ranges = inspection.ranges;
+  let limits: SliceLimits = [
     [0, 0],
     [0, 0],
     [0, 0],
@@ -177,6 +185,8 @@ async function start() {
         filename,
         savedSource,
         choices,
+        workspaceId,
+        inspection,
       })
       .catch(() => {
         if (draftWarningShown) return;
@@ -190,8 +200,6 @@ async function start() {
     window.clearTimeout(preferencesTimer);
     preferencesTimer = window.setTimeout(() => {
       const settings: Preferences = {
-        ranges,
-        axis,
         highlight: element<HTMLInputElement>("highlight").checked,
         sourceHidden: document
           .querySelector(".workspace")!
@@ -266,6 +274,22 @@ async function start() {
         element<HTMLButtonElement>("next").disabled = true;
     }
   }
+  const sliceControls = createSliceControls(inspection, (next, kind) => {
+    inspection = next;
+    ranges = next.ranges;
+    viewport.inspection(next, limits, guide !== null);
+    // Small synchronous tab-local recovery avoids rewriting a large guide for
+    // every pointer movement. The draft carries a fallback with its identity.
+    if (!saveInspection(workspaceId, inspection)) void persistDraft();
+    if (kind !== "tool") refreshView();
+  });
+  viewport.onBoundary(sliceControls.boundary, sliceControls.restoreRanges);
+  function resetInspection() {
+    workspaceId = crypto.randomUUID();
+    inspection = sliceControls.resetGuide();
+    ranges = inspection.ranges;
+    saveInspection(workspaceId, inspection);
+  }
   function updateLimits() {
     limits = [
       [Infinity, -Infinity],
@@ -280,7 +304,10 @@ async function start() {
         }
     for (let a = 0; a < 3; a++)
       if (!Number.isFinite(limits[a][0])) limits[a] = [0, 0];
-    updateSliceInputs();
+    inspection = sliceControls.setLimits(limits, guide !== null);
+    ranges = inspection.ranges;
+    viewport.inspection(inspection, limits, guide !== null);
+    saveInspection(workspaceId, inspection);
   }
   function renderSteps() {
     thumbnailEpoch++;
@@ -527,6 +554,7 @@ async function start() {
         ranges,
         element<HTMLInputElement>("highlight").checked,
         frame,
+        inspection.outsideOpacity,
       );
   }
   async function select(
@@ -748,76 +776,6 @@ async function start() {
   );
   syncEditorHistory();
 
-  function updateSliceInputs() {
-    const range = ranges[axis] ?? limits[axis];
-    element<HTMLInputElement>("slice-enabled").checked = ranges[axis] !== null;
-    for (const [id, value] of [
-      ["slice-min", range[0]],
-      ["slice-max", range[1]],
-      ["slice-min-range", range[0]],
-      ["slice-max-range", range[1]],
-    ] as const) {
-      const input = element<HTMLInputElement>(id);
-      input.min = String(limits[axis][0]);
-      input.max = String(limits[axis][1]);
-      input.value = String(value);
-      input.disabled = ranges[axis] === null;
-    }
-    for (const button of element(
-      "slice-panel",
-    ).querySelectorAll<HTMLButtonElement>("[data-axis]")) {
-      const selected = Number(button.dataset.axis) === axis;
-      button.classList.toggle("selected", selected);
-      button.setAttribute("aria-pressed", String(selected));
-    }
-    const enabled = ranges.flatMap((range, a) =>
-      range ? [`${"XYZ"[a]} ${range[0]}…${range[1]}`] : [],
-    );
-    element("slice-summary").textContent = enabled.length
-      ? enabled.join(" · ")
-      : "All blocks visible";
-  }
-  function setRange(id: string, side: 0 | 1) {
-    const value = Number(element<HTMLInputElement>(id).value);
-    if (!Number.isInteger(value)) return;
-    const range: [number, number] = [...(ranges[axis] ?? limits[axis])];
-    range[side] = Math.max(limits[axis][0], Math.min(limits[axis][1], value));
-    if (range[0] > range[1]) range[1 - side] = range[side];
-    ranges[axis] = range;
-    updateSliceInputs();
-    refreshView();
-  }
-  for (const button of element(
-    "slice-panel",
-  ).querySelectorAll<HTMLButtonElement>("[data-axis]"))
-    button.onclick = () => {
-      axis = Number(button.dataset.axis);
-      updateSliceInputs();
-    };
-  element("slice-enabled").onchange = () => {
-    ranges[axis] = element<HTMLInputElement>("slice-enabled").checked
-      ? [...limits[axis]]
-      : null;
-    updateSliceInputs();
-    refreshView();
-  };
-  for (const [id, side] of [
-    ["slice-min", 0],
-    ["slice-max", 1],
-    ["slice-min-range", 0],
-    ["slice-max-range", 1],
-  ] as const)
-    element(id).oninput = () => setRange(id, side);
-  element("slice-reset").onclick = () => {
-    ranges = [null, null, null];
-    updateSliceInputs();
-    refreshView();
-  };
-  element("slice-button").onclick = () => {
-    const panel = element("slice-panel");
-    panel.hidden = !panel.hidden;
-    setPanelOpen("slice-button", !panel.hidden);
-  };
   element("highlight").onchange = () => refreshView();
   element("frame").onclick = () => viewport.frame();
   function syncProjection() {
@@ -1074,7 +1032,7 @@ async function start() {
       handle = identity.handle;
       filename = identity.filename ?? filenameSuggestion(source).filename;
       choices = nextChoices;
-      ranges = [null, null, null];
+      resetInspection();
     }
     reader?.clearReference();
     editor.replace(source);
@@ -1103,7 +1061,7 @@ async function start() {
     handle = identity.handle;
     filename = identity.filename ?? filenameSuggestion(source).filename;
     choices = {};
-    ranges = [null, null, null];
+    resetInspection();
     guide = null;
     snapshot = null;
     lastValid = "";
@@ -1115,6 +1073,7 @@ async function start() {
     reader?.clearReference();
     editor.replace(source);
     viewport.clear();
+    updateLimits();
     renderSteps();
     element("change-list").replaceChildren();
     element("log-description").textContent = "";

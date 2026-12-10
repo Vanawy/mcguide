@@ -1,6 +1,7 @@
 import aiXIcon from "./assets/ai-x-light.svg";
 import { enhanceLayout } from "./v2-layout";
 import { menuToggleMarkup } from "./menu-markup";
+import { sliceMarkup } from "./slice-layout";
 
 export const layout = enhanceLayout(`
 <header class="app-header">
@@ -28,7 +29,7 @@ export const layout = enhanceLayout(`
       <div class="viewport-topline"><span id="view-status" class="view-status">Load game assets for textured previews</span></div>
       <div id="empty-assets" class="asset-empty"><h2>See your build in Minecraft.</h2><p>Download Java 26.3 textures and models<br>directly from Mojang, or use local files.</p><div class="asset-empty-actions"><button id="download-default-assets" class="accent">Download game assets</button><button id="choose-assets" class="text-button">Use local files…</button></div><small>About 42 MB · cached on this device</small></div>
       <div id="stale" class="stale-banner" hidden>Source has errors. Showing the last valid guide.</div>
-      <section id="slice-panel" class="slice-panel" hidden aria-label="Slice ranges"><div class="slice-heading"><strong>Inspect the inside</strong><button id="slice-reset" class="text-button">Reset all</button></div><p>Keep a layer or range on any axis.</p><div class="axis-tabs"><button data-axis="0" class="selected" aria-label="X axis · East / West" title="X · East / West">X</button><button data-axis="1" aria-label="Y axis · Height" title="Y · Height">Y</button><button data-axis="2" aria-label="Z axis · North / South" title="Z · North / South">Z</button></div><label class="slice-enable"><input type="checkbox" id="slice-enabled"> Limit this axis</label><div class="range-row"><label>From<input type="number" id="slice-min" step="1"></label><label>Through<input type="number" id="slice-max" step="1"></label></div><input id="slice-min-range" class="range-input" type="range" step="1" aria-label="Slice minimum"><input id="slice-max-range" class="range-input" type="range" step="1" aria-label="Slice maximum"><div id="slice-summary" class="slice-summary">All blocks visible</div></section>
+      ${sliceMarkup}
     </div>
     <section id="build-log" class="build-log" aria-label="Build instructions"><div class="log-heading"><div class="step-controls" role="group" aria-label="Step navigation"><button id="previous">Previous</button><button id="next" class="accent">Next step</button><span class="current-step"><svg class="step-progress" viewBox="0 0 24 24" aria-hidden="true"><circle class="progress-track" cx="12" cy="12" r="9" fill="none" stroke-width="3"/><circle id="progress-fill" class="progress-value" cx="12" cy="12" r="9" fill="none" stroke-width="3" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 12 12)"/></svg><span id="current-step" role="status">Step 1</span></span></div><button id="log-toggle" class="text-button" aria-expanded="true" aria-controls="log-body">Collapse</button></div><div id="log-body" class="log-body"><h2 id="log-title"></h2><div id="log-description"></div><div id="change-list" class="change-list"></div></div></section>
   </section>

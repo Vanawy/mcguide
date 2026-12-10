@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Slice inspection regression</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import "/src/main.ts";
+      import * as THREE from "three";
+      import { EditorView } from "@codemirror/view";
+      import { encodeGuide } from "/src/sharing.ts";
+      import {
+        createSliceCompositor,
+        nearestContextSurface,
+      } from "/src/slice-compositor.ts";
+      import { createSliceHandles } from "/src/slice-handles.ts";
+      import { newInspection, moveBoundary } from "/src/slice-state.ts";
+      // Check the drawn 3D grips against their DOM hit targets, not only the
+      // targets themselves. A reachable invisible target is not a usable gizmo.
+      const renderMesh = THREE.Mesh.prototype.onBeforeRender;
+      const drawnGrips = [];
+      THREE.Mesh.prototype.onBeforeRender = function (...args) {
+        renderMesh.apply(this, args);
+        const camera = args[2],
+          parent = this.parent;
+        if (
+          parent?.children.some(
+            (child) => child.material instanceof THREE.LineDashedMaterial,
+          )
+        ) {
+          const index = parent.children
+            .filter((child) => child instanceof THREE.Mesh)
+            .indexOf(this);
+          const point = this.getWorldPosition(new THREE.Vector3()).project(
+            camera,
+          );
+          drawnGrips[index] = {
+            x: ((point.x + 1) * el("viewport").clientWidth) / 2,
+            y: ((1 - point.y) * el("viewport").clientHeight) / 2,
+          };
+        }
+      };
+      const el = (id) => document.getElementById(id);
+      const assert = (value, message) => {
+        if (!value) throw Error(message);
+      };
+      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      async function wait(condition, message = "Expected state", count = 1800) {
+        for (let n = 0; n < count; n++) {
+          if (condition()) return;
+          await pause(20);
+        }
+        throw Error(message);
+      }
+      const input = (id, value) => {
+        el(id).value = String(value);
+        el(id).dispatchEvent(new Event("input"));
+      };
+      const key = (node, key, extra = {}) =>
+        node.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key,
+            bubbles: true,
+            cancelable: true,
+            ...extra,
+          }),
+        );
+      const range = (axis, side) =>
+        Number(el(`slice-${axis}-${side}-range`).value);
+      async function settled() {
+        await wait(
+          () =>
+            !el("view-status").textContent.includes("Building") &&
+            el("slice-updating").hidden,
+          "Textured slice did not settle",
+        );
+        await pause(60);
+      }
+      async function open(source, title) {
+        location.hash = new URL(await encodeGuide(source, location.href)).hash;
+        await wait(
+          () =>
+            el("guide-title").textContent === title ||
+            (el("operation-dialog").open && !el("accept-guide").hidden),
+        );
+        if (el("operation-dialog").open) el("accept-guide").click();
+        await wait(
+          () =>
+            el("guide-title").textContent === title &&
+            !el("operation-dialog").open,
+        );
+      }
+      function pixelChecks() {
+        const renderer = new THREE.WebGLRenderer({
+          preserveDrawingBuffer: true,
+        });
+        renderer.setSize(64, 64);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        const compositor = createSliceCompositor(renderer);
+        const kept = new THREE.Scene(),
+          outside = new THREE.Scene(),
+          overlays = new THREE.Scene();
+        kept.background = new THREE.Color("white");
+        const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+        camera.position.z = 10;
+        const geometry = new THREE.PlaneGeometry(2, 2);
+        function plane(color, z) {
+          const mesh = new THREE.Mesh(
+            geometry,
+            new THREE.MeshBasicMaterial({ color }),
+          );
+          mesh.position.z = z;
+          return mesh;
+        }
+        const blue = plane("blue", 0);
+        kept.add(blue);
+        const front = new THREE.Group();
+        front.add(plane("red", 2));
+        nearestContextSurface(front);
+        outside.add(front);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 64;
+        function sample() {
+          compositor.render(kept, outside, overlays, camera, 0.25);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(renderer.domElement, 0, 0);
+          return [...ctx.getImageData(32, 32, 1, 1).data];
+        }
+        const one = sample();
+        const back = new THREE.Group();
+        back.add(plane("lime", 1));
+        nearestContextSurface(back);
+        outside.add(back);
+        const two = sample();
+        assert(
+          one.every((v, i) => v === two[i]),
+          `Excluded layers must not combine colors: ${one} vs ${two}`,
+        );
+        assert(
+          Math.abs(one[0] - 64) <= 1 &&
+            Math.abs(one[2] - 191) <= 1 &&
+            one[1] < 5,
+          `Context must fade once over retained blue: ${one}`,
+        );
+        blue.position.z = 3;
+        const occluded = sample();
+        assert(
+          occluded[0] < 5 && occluded[1] < 5 && occluded[2] > 250,
+          `Retained block occludes context behind: ${occluded}`,
+        );
+        for (const root of [kept, outside])
+          root.traverse((object) => {
+            if (object.material) object.material.dispose();
+          });
+        compositor.dispose();
+        renderer.dispose();
+        geometry.dispose();
+        return { one, two, occluded };
+      }
+      function handleChecks() {
+        const host = document.createElement("div");
+        host.style.cssText =
+          "position:fixed;left:-2000px;top:0;width:800px;height:600px";
+        document.body.append(host);
+        const scene = new THREE.Scene();
+        const camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 100);
+        camera.position.z = 10;
+        camera.updateMatrixWorld(true);
+        const limits = [
+          [-4, 4],
+          [-4, 4],
+          [-4, 4],
+        ];
+        let state = { ...newInspection(), tool: "slices" };
+        const gestures = [];
+        const widget = createSliceHandles(
+          host,
+          scene,
+          ["red", "green", "blue"],
+          () => camera,
+          (axis, side, value) => {
+            state = {
+              ...state,
+              ranges: moveBoundary(state.ranges, limits, axis, side, value),
+            };
+            widget.set(state, limits, true);
+          },
+          (ranges) => {
+            state = { ...state, ranges };
+            widget.set(state, limits, true);
+          },
+          (active) => gestures.push(active),
+        );
+        widget.set(state, limits, true);
+        const cubes = [];
+        scene.traverse((object) => {
+          if (object instanceof THREE.Mesh) cubes.push(object);
+        });
+        assert(cubes.length === 6, "Slice grips are real 3D cubes");
+        assert(
+          getComputedStyle(host.querySelector(".slice-handle-label"))
+            .visibility === "hidden",
+          "Idle grips do not show permanent labels",
+        );
+        const handle = host.querySelector('[data-axis="2"][data-side="0"]');
+        // Synthetic events cannot acquire a browser pointer capture. Stub only that
+        // native transport; exercise production event handlers and projection math.
+        const captures = new Set();
+        handle.setPointerCapture = (id) => captures.add(id);
+        handle.hasPointerCapture = (id) => captures.has(id);
+        handle.releasePointerCapture = (id) => captures.delete(id);
+        const pointer = (kind, x, y) =>
+          handle.dispatchEvent(
+            new PointerEvent(kind, {
+              button: 0,
+              pointerId: 7,
+              clientX: x,
+              clientY: y,
+              bubbles: true,
+            }),
+          );
+        pointer("pointerdown", 200, 200);
+        pointer("pointermove", 200, 125);
+        assert(
+          state.ranges[2][0] === -3 && widget.dragging,
+          "Camera-facing axis uses upward drag to increase coordinate",
+        );
+        key(handle, "Escape");
+        assert(
+          state.ranges[2] === null && !widget.dragging,
+          "Escape cancels the real handle gesture and restores ranges",
+        );
+        assert(
+          gestures.join() === "true,false",
+          "Camera ownership is acquired and released",
+        );
+        pointer("pointerdown", 200, 200);
+        pointer("pointermove", 200, 50);
+        pointer("pointerup", 200, 50);
+        assert(
+          state.ranges[2][0] === -2 && !widget.dragging,
+          "Release commits the latest dragged boundary",
+        );
+        widget.dispose();
+        host.remove();
+      }
+      try {
+        await wait(
+          () => el("validation-status")?.textContent === "Guide is valid",
+        );
+        document.querySelector(".ai-tip-dismiss")?.click();
+        const source = `mcguide 2
+minecraft: 26.3
+name: slice-inspection
+title: Inside the workshop
+begin
+title: The stone shell
+description: Inspect the space inside @-4,0,-3..4,4,3. Drag the box handles or enter a precise range in Properties.
++ stone_bricks @ -4,0,-3..4,0,3; -4,1,-3..-4,4,3; 4,1,-3..4,4,3; -3,1,-3..3,4,-3
++ oak_planks @ -3,4,-2..3,4,3
+end
+begin
+title: Glass and details
+description: Slice the roof away to inspect the [chest] and water. Outside opacity adds context without hiding the interior.
++ glass @ -3,1,3..3,3,3
++ oak_slab @ -2,1,-1..0,1,-1
++ water @ 2,1,-1
++ chest @ -2,1,1
++ oak_leaves @ 2,1,1
++ redstone_wire @ -1,1,1..1,1,1
++ placeholder:fixture @ 0,1,0
+end
+begin
+title: Future work
++ gold_block @ 0,7,0
+end`;
+        await open(source, "Inside the workshop");
+        assert(
+          el("tool-navigation").getAttribute("aria-pressed") === "true",
+          "New guide starts in Navigation",
+        );
+        el("tool-slices").click();
+        assert(
+          !el("slice-panel").hidden && !el("slice-options").hidden,
+          "First activation opens Properties and options",
+        );
+        assert(
+          document.querySelectorAll(".slice-handle").length === 6,
+          "All six boundary handles exist",
+        );
+        input("slice-0-0-range", -2);
+        input("slice-0-1-range", 2);
+        assert(
+          range(0, 0) === -2 && range(0, 1) === 2,
+          "Two endpoints update independently",
+        );
+        input("slice-0-0-range", 4);
+        assert(
+          range(0, 0) === 2 && range(0, 1) === 2,
+          "Min stops at Max without pushing",
+        );
+        const manual = el("slice-0-0-input");
+        manual.focus();
+        manual.value = "-";
+        manual.dispatchEvent(new Event("input"));
+        assert(range(0, 0) === 2, "Partial manual entry never becomes zero");
+        key(manual, "Enter");
+        assert(
+          manual.getAttribute("aria-invalid") === "true",
+          "Invalid manual entry reports inline error",
+        );
+        manual.value = "-3";
+        key(manual, "Enter");
+        assert(
+          range(0, 0) === -3 && !manual.hasAttribute("aria-invalid"),
+          "Valid coordinate commits on Enter",
+        );
+        manual.value = "7";
+        key(manual, "Escape");
+        assert(manual.value === "-3", "Escape restores the current coordinate");
+        manual.blur();
+        // A collapsed range must expand by mouse at either extreme, even when
+        // the opposite thumb has focus. Hit-test the real native thumb boxes.
+        const lower = el("slice-0-0-range"),
+          upper = el("slice-0-1-range");
+        input("slice-0-1-range", 4);
+        input("slice-0-0-range", 4);
+        el("slice-properties-close").click();
+        el("slice-properties").click();
+        upper.focus();
+        await pause(30);
+        let thumb = lower.getBoundingClientRect();
+        assert(
+          document.elementFromPoint(
+            thumb.right - 7,
+            thumb.top + thumb.height / 2,
+          ) === lower,
+          "Min must receive mouse hits to expand a range collapsed at the guide maximum",
+        );
+        input("slice-0-0-range", -4);
+        input("slice-0-1-range", -4);
+        lower.focus();
+        await pause(30);
+        thumb = upper.getBoundingClientRect();
+        assert(
+          document.elementFromPoint(
+            thumb.left + 7,
+            thumb.top + thumb.height / 2,
+          ) === upper,
+          "Max must receive mouse hits to expand a range collapsed at the guide minimum",
+        );
+        el("slice-reset").click();
+        input("slice-opacity", 30);
+        assert(
+          el("slice-opacity-properties").value === "30",
+          "Opacity controls share one value",
+        );
+        input("slice-opacity-properties", 45);
+        assert(
+          el("slice-opacity").value === "45",
+          "Properties opacity synchronizes back to top bar",
+        );
+        el("slice-reset").click();
+        assert(
+          range(0, 0) === -4 &&
+            range(0, 1) === 4 &&
+            el("slice-opacity").value === "45",
+          "Reset restores ranges and retains opacity",
+        );
+        const handle = document.querySelector(
+          '.slice-handle[data-axis="0"][data-side="0"]',
+        );
+        handle.focus();
+        key(handle, "ArrowRight");
+        assert(
+          range(0, 0) === -3,
+          "Focused handle arrows adjust one block without navigating steps",
+        );
+        key(handle, "ArrowRight", { shiftKey: true });
+        assert(
+          range(0, 0) === 4 && range(0, 1) === 4,
+          "Shift arrows clamp and preserve opposite endpoint",
+        );
+        el("slice-reset").click();
+        el("slice-properties-close").click();
+        assert(
+          el("slice-panel").hidden && !el("slice-options").hidden,
+          "Properties closes independently",
+        );
+        el("tool-navigation").click();
+        el("tool-slices").click();
+        assert(
+          el("slice-panel").hidden,
+          "Subsequent tool activation remembers Properties dismissal",
+        );
+        const editor = EditorView.findFromDOM(
+          el("editor").querySelector(".cm-editor"),
+        );
+        editor.focus();
+        key(editor.contentDOM, "1", { altKey: true });
+        assert(
+          el("tool-navigation").getAttribute("aria-pressed") === "true",
+          "Alt+1 works in source editor",
+        );
+        key(editor.contentDOM, "1", { altKey: true });
+        assert(!el("slice-options").hidden, "Alt+1 reactivates Slices");
+        el("slice-properties").click();
+        const pixels = pixelChecks();
+        handleChecks();
+        const assetResponse = await fetch("/__fixture_assets");
+        if (
+          assetResponse.ok &&
+          assetResponse.headers.get("content-type")?.includes("zip")
+        ) {
+          el("choose-assets").click();
+          const files = new DataTransfer();
+          files.items.add(
+            new File([await assetResponse.blob()], "fixture.jar"),
+          );
+          el("base-file").files = files.files;
+          el("base-file").dispatchEvent(new Event("change"));
+          el("assets-form").dispatchEvent(
+            new Event("submit", { cancelable: true }),
+          );
+        } else el("download-default-assets").click();
+        await wait(
+          () => el("empty-assets").hidden && !el("assets-dialog").open,
+          "Game assets did not load",
+        );
+        document.querySelector('.step-card[data-index="1"]').click();
+        await wait(() => el("current-step").textContent === "Step 2 of 3");
+        el("highlight").checked = false;
+        el("highlight").dispatchEvent(new Event("change"));
+        input("slice-1-1-range", 3);
+        await settled();
+        const progress = [],
+          paints = new Set();
+        const started = performance.now();
+        let completedDuringDrag = 0;
+        const observer = new MutationObserver(() => {
+          if (/blocks$/.test(el("view-status").textContent))
+            completedDuringDrag++;
+        });
+        observer.observe(el("view-status"), { childList: true });
+        for (let i = 0; i < 10; i++) {
+          input("slice-1-1-range", i % 2 ? 3 : 2);
+          await pause(100);
+          progress.push(el("view-status").textContent);
+          paints.add(el("viewport").querySelector("canvas").toDataURL());
+        }
+        const elapsed = performance.now() - started;
+        observer.disconnect();
+        assert(
+          completedDuringDrag > 1 && paints.size > 1,
+          "Textured slices must visibly update during movement, before release",
+        );
+        input("slice-1-1-range", 2);
+        await settled();
+        assert(el("slice-empty").hidden, "Retained shell is not empty");
+        input("slice-1-1-range", 6);
+        input("slice-1-0-range", 6);
+        await settled();
+        assert(!el("slice-empty").hidden, "Empty slice has an explanation");
+        el("frame").click();
+        el("slice-reset").click();
+        input("slice-1-1-range", 2);
+        await settled();
+        el("frame").click();
+        if (
+          new URLSearchParams(location.search).get("view") !== "editor" &&
+          !document
+            .querySelector(".workspace")
+            .classList.contains("source-hidden")
+        )
+          el("close-source").click();
+        await pause(500);
+        const handles = [...document.querySelectorAll(".slice-handle")].map(
+          (node) => ({ node, rect: node.getBoundingClientRect() }),
+        );
+        for (const [index, { node, rect }] of handles.entries()) {
+          const viewportRect = el("viewport").getBoundingClientRect();
+          const expected = {
+            x: rect.x + rect.width / 2 - viewportRect.x,
+            y: rect.y + rect.height / 2 - viewportRect.y,
+          };
+          assert(
+            drawnGrips[index] &&
+              Math.hypot(
+                drawnGrips[index].x - expected.x,
+                drawnGrips[index].y - expected.y,
+              ) < 2,
+            `Cube and hit area diverged: ${JSON.stringify({ index, drawn: drawnGrips[index], expected })}`,
+          );
+          assert(
+            rect.width > 20 && rect.height >= 28,
+            "Handles have visible hit areas",
+          );
+          assert(
+            document
+              .elementFromPoint(
+                rect.x + rect.width / 2,
+                rect.y + rect.height / 2,
+              )
+              ?.closest(".slice-handle") === node,
+            `Handle ${node.textContent} at ${Math.round(rect.x)},${Math.round(rect.y)} is covered by ${document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)?.className}; workspace=${document.querySelector(".workspace").className}; panelHeight=${el("slice-panel").offsetHeight}; viewHeight=${el("viewport").offsetHeight}`,
+          );
+        }
+        const copy = document.createElement("canvas");
+        const sourceCanvas = el("viewport").querySelector("canvas");
+        copy.width = sourceCanvas.width;
+        copy.height = sourceCanvas.height;
+        const context2d = copy.getContext("2d");
+        context2d.drawImage(sourceCanvas, 0, 0);
+        const gripPixels = drawnGrips.map((point) => [
+          ...context2d.getImageData(
+            Math.round((point.x * copy.width) / el("viewport").clientWidth),
+            Math.round((point.y * copy.height) / el("viewport").clientHeight),
+            1,
+            1,
+          ).data,
+        ]);
+        const background = [170, 184, 195];
+        assert(
+          gripPixels.every((pixel) =>
+            pixel.some(
+              (value, channel) =>
+                channel < 3 && Math.abs(value - background[channel]) > 20,
+            ),
+          ),
+          `Every drawn grip is visible in the actual canvas: ${JSON.stringify(gripPixels)}`,
+        );
+        const recovered = JSON.parse(
+          sessionStorage.getItem("mcguide-inspection"),
+        ).state;
+        assert(
+          recovered.tool === "slices" &&
+            recovered.outsideOpacity === 45 &&
+            recovered.ranges[1][1] === 2,
+          "Inspection recovery contains current tab state",
+        );
+        window.__sliceEvidence = {
+          pixels,
+          grips: { centers: drawnGrips, pixels: gripPixels },
+          updates: progress,
+          live: { completedDuringDrag, distinctPaints: paints.size, elapsed },
+          recovery: recovered,
+        };
+        const mode = new URLSearchParams(location.search).get("view");
+        if (mode === "ortho") {
+          el("projection-toggle").click();
+          await pause(400);
+        }
+        if (mode === "closed") {
+          el("tool-navigation").click();
+          await pause(200);
+        }
+        if (mode === "focus") {
+          document
+            .querySelector('.slice-handle[data-axis="0"][data-side="0"]')
+            .focus({ preventScroll: true });
+          await pause(100);
+        }
+        if (
+          new URLSearchParams(location.search).get("capture") === "readback"
+        ) {
+          // Some headless Chromium captures omit live WebGL tiles on narrow
+          // layouts. Use the actual canvas pixels for this opt-in capture only;
+          // production UI and ordinary screenshots are unchanged.
+          const snapshot = new Image();
+          snapshot.src = sourceCanvas.toDataURL();
+          await snapshot.decode();
+          snapshot.style.cssText =
+            "position:absolute;inset:0;pointer-events:none";
+          snapshot.width = sourceCanvas.clientWidth;
+          snapshot.height = sourceCanvas.clientHeight;
+          sourceCanvas.after(snapshot);
+        }
+        const result = document.createElement("output");
+        result.textContent = "PASS · Slices";
+        result.style.cssText =
+          "position:fixed;right:4px;bottom:4px;z-index:1000;padding:4px;background:#2e6944;color:white;font:12px monospace";
+        document.body.append(result);
+      } catch (error) {
+        const result = document.createElement("pre");
+        result.textContent = `${error.stack ?? error}`;
+        result.style.cssText =
+          "position:fixed;inset:30px;z-index:1000;padding:24px;background:#fff1f2;color:#b42332;white-space:pre-wrap";
+        document.body.append(result);
+      } finally {
+        if (window.__fixtureToken)
+          await fetch(`/__fixture_done?token=${window.__fixtureToken}`, {
+            method: "POST",
+            body: JSON.stringify(window.__sliceEvidence ?? {}),
+          });
+      }
+    </script>
+  </body>
+</html>

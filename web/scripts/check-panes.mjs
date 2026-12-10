@@ -1,9 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import vm from "node:vm";
-import ts from "typescript";
 import { setupPaneResizing } from "../src/pane-resizing.ts";
-import { restoreSlicePreferences } from "../src/slice-preferences.ts";
 
 // Recording DOM for boundary interaction/state checks, not a layout renderer.
 const nodes = new Map(),
@@ -292,137 +288,9 @@ assert.equal(
   "Never mutate the recalled preferences object",
 );
 
-// Reproduce the cross-component bug at the actual main.ts call site: slice
-// bindings must coexist with resize boundaries before a preferences reload.
-// Execute production source, not a duplicate implementation of those bindings.
-const mainSource = await readFile(
-  new URL("../src/main.ts", import.meta.url),
-  "utf8",
-);
-function section(start, end) {
-  const first = mainSource.indexOf(start),
-    last = mainSource.indexOf(end, first);
-  assert.ok(
-    first >= 0 && last > first,
-    "Startup/slice integration test source seam moved; update the harness",
-  );
-  return mainSource.slice(first, last);
-}
-const restore = section("  let { ranges, axis } =", "  let validationTimer");
-const sliceBindings = section(
-  "  function updateSliceInputs() {",
-  '  element("slice-button").onclick',
-);
-const slicePanel = node("slice-panel");
-const axisButtons = [0, 1, 2].map((axis) => {
-  const button = node();
-  button.dataset.axis = String(axis);
-  return button;
-});
-for (const id of [
-  "slice-enabled",
-  "slice-min",
-  "slice-max",
-  "slice-min-range",
-  "slice-max-range",
-  "slice-summary",
-  "slice-reset",
-])
-  node(id);
-slicePanel.querySelectorAll = () => axisButtons;
-document.querySelectorAll = (selector) => {
-  assert.equal(selector, "[data-axis]");
-  return [...axisButtons, ...handles].filter(
-    (element) => element.dataset.axis !== undefined,
-  );
-};
-function startSlices(preferences) {
-  const context = vm.createContext({
-    document,
-    preferences,
-    restoreSlicePreferences,
-    element: (id) => nodes.get(id),
-    refreshView() {},
-  });
-  vm.runInContext(
-    ts.transpileModule(
-      `${restore}\n${sliceBindings}\nglobalThis.sliceSession = { refresh: updateSliceInputs, preferences: () => ({ axis, ranges }) };`,
-      {
-        compilerOptions: {
-          target: ts.ScriptTarget.ES2022,
-          module: ts.ModuleKind.None,
-        },
-      },
-    ).outputText,
-    context,
-  );
-  return context.sliceSession;
-}
-const session = startSlices({ axis: 1, ranges: [null, null, null] });
-// Pointer release can dispatch a click. A thrown click handler does not undo
-// state changes; the scheduled preferences write still sees that state.
-let clickError;
-try {
-  rightHandle.onclick?.();
-} catch (error) {
-  clickError = error;
-}
-assert.equal(
-  clickError,
-  undefined,
-  "Resize clicks must not invoke slice input handlers",
-);
-assert.equal(
-  session.preferences().axis,
-  1,
-  "A resize click must leave the active slice axis unchanged before saving",
-);
-const persistedSlices = structuredClone(session.preferences());
-const restored = startSlices(persistedSlices);
-assert.doesNotThrow(
-  () => restored.refresh(),
-  `Reload after resizing must populate slices and finish startup. Click error: ${clickError}`,
-);
-assert.equal(
-  restored.preferences().axis,
-  1,
-  "Resizing must not change the slice axis",
-);
-const affectedProfile = startSlices({ axis: NaN, ranges: [null, null, null] });
-assert.doesNotThrow(
-  () => affectedProfile.refresh(),
-  "Previously saved invalid axes must recover on refresh without clearing the guide draft",
-);
-assert.equal(affectedProfile.preferences().axis, 1);
-for (const axis of [undefined, null, "x", "1", -1, 3, 1.5, Infinity]) {
-  const recovered = startSlices({ axis, ranges: [null, null, null] });
-  assert.doesNotThrow(() => recovered.refresh());
-  assert.equal(recovered.preferences().axis, 1);
-}
-const validSlices = { axis: 2, ranges: [[-4, 9], null, [2, 2]] };
-const validSession = startSlices(validSlices);
-validSession.refresh();
-assert.deepEqual(
-  structuredClone(validSession.preferences()),
-  validSlices,
-  "Retain valid slice settings",
-);
-assert.deepEqual(
-  restoreSlicePreferences({ axis: 0, ranges: [[-2, 2], [4, 1], [1]] }),
-  { axis: 0, ranges: [[-2, 2], null, null] },
-);
-for (const ranges of [undefined, null, {}, "invalid"]) {
-  const recovered = startSlices({ axis: 1, ranges });
-  assert.doesNotThrow(() => recovered.refresh());
-  assert.deepEqual(recovered.preferences().ranges, [null, null, null]);
-}
-const interactiveSlices = startSlices({ axis: 1, ranges: [null, null, null] });
-axisButtons[2].onclick();
-assert.equal(
-  interactiveSlices.preferences().axis,
-  2,
-  "Slice buttons remain functional after scoping",
-);
+// Resize click targets must not accidentally acquire slice-axis handlers.
+assert.doesNotThrow(() => rightHandle.onclick?.());
+assert.equal(rightHandle.onclick, undefined);
 console.log(
-  "Pane checks passed: keyboard, drag/cancel/reset, persistence, collapse visibility, responsive sizing, viewport minimums, resize/slice selector isolation, and saved slice recovery (recording DOM; no rendered verification).",
+  "Pane checks passed: keyboard, drag/cancel/reset, persistence, collapse visibility, responsive sizing, viewport minimums, and resize click isolation (recording DOM; no rendered verification).",
 );

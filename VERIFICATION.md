@@ -50,7 +50,6 @@ The viewport legend and separate navigation footer are removed. Previous/next, o
 
 The user reviewed the evolving interface through screenshots and accepted the compact redesign on 2026-12-06. Automated rendered review and the full browser interaction matrix remain unverified.
 
-
 ## V2 verification — 2026-12-06
 
 Checked with Rust 1.100.0 and Node 26.13.1. The checks below execute native Rust and production WASM/transport modules; they do not execute a browser or GPU.
@@ -75,13 +74,11 @@ The computer-use browser host was unavailable in this session. Earlier user conf
 
 Start manual review with `examples/bridge.mcguide`: choose independent deck/rail materials, inspect coordinate ranges and origin, compare temporary/final Resources, and share/reopen the guide with an unsaved draft present. No v2 browser/GPU performance claim is made.
 
-
 ## V2 design consistency refinement — 2026-12-06
 
 The new View/Editor toggles now share the original pane-toggle checkmark markup. New search/URL/property/source controls, headings, action groups, placeholder/picker selection states, and resource rows use the established light-theme styles. The refinement preserves the v1 visual direction and existing source/domain behavior.
 
 TypeScript, the Vite production build, formatting, and the Impeccable mechanical scan pass; the scan reported no findings. Text contrast was checked for the reused field, selected, warning, and diagnostic token pairs. The browser access host is still unavailable, so rendered desktop/mobile balance, actual native form-control appearance, and mouse/keyboard interaction remain unverified. These checks do not replace browser review.
-
 
 ## Inline references and orientation refinement — 2026-12-06
 
@@ -303,3 +300,105 @@ documents navigate and recover their own source, file, step, choices, and stable
 record IDs. Its 1000×800 capture reports PASS. This native-browser persistence
 check complements the application-call-site Node test; it does not emulate
 IndexedDB or claim to exercise every viewer interaction.
+
+## Slice inspection rework — 2026-12-09
+
+Implemented the approved [Q1–Q31 contract](docs/specs/slice-inspection.md):
+Navigation/Slices toolbar, contextual settings, redesigned Properties with three
+dual ranges, six box-shaped boundary handles, and textured outside context with
+one uniform fade. Inspection metadata is tab-local and tied to the recovered
+workspace identity; it never enters guide source or shared interface preferences.
+
+Passed checks:
+
+- Production WASM/frontend build and TypeScript; all ten npm checks (`wasm`,
+  `v2`, `workers`, `orientation`, `panes`, `assets`, `presentation`, `editor`,
+  `drafts`, `slices`); scoped formatting and `git diff --check`.
+- Actual browser controls: independent endpoints and limits, manual partial/invalid
+  input, commit/Escape, synchronized opacity, Reset preserving opacity, Properties
+  dismissal, first-use behavior, Alt+1 in the source editor, keyboard handles,
+  empty selections, and six reachable handle targets. Native slider hit tests
+  cover both collapsed extremes with opposite-thumb focus.
+- Real Minecraft assets exercise stone/wood, glass, water, leaves, slabs, chest,
+  redstone, and unassigned checker geometry. A separate GPU pixel test returns
+  identical `[64, 0, 191, 255]` after the display-RGB correction below with one and two excluded layers at 25% opacity,
+  and `[0, 0, 255, 255]` when a solid retained surface occludes them.
+- The 220-block textured fixture commits ten visible updates during ten movement
+  requests, before release. One observed run takes 2.96 seconds including forced
+  PNG readbacks; this measures that fixture on the available headless renderer,
+  not raw frame latency or a guarantee for large structures/resource packs.
+- `slice-recovery.html` loads the actual app in two top-level tabs, assigns
+  different guides/ranges/opacity/Properties states, reloads both documents, and
+  verifies independent recovery. Opening another guide resets inspection.
+
+Inspected settled captures at 1440×1000 (source/perspective and orthographic),
+1250×900 (Navigation retaining cuts), and 390×900 (Properties and reachable
+handles). The narrow Properties window scrolls to reserve handle space. This
+does not claim a general mobile redesign. Development captures live under
+`.impeccable/review/slices/` and are excluded from version control.
+
+Independent review: Standards found no actionable issues and confirmed the
+Rust/browser/ECS ownership boundary. Spec review found a P2 overlapping-thumb
+case at the guide maximum; the expanding thumb now wins hit testing at both
+extremes, including opposite-thumb focus. The reviewer confirmed the fix, and
+the new actual-browser regression passes. Impeccable's scoped finish review
+returned `ship`; the design detector returned no findings on changed shipping UI.
+
+The native interactive browser host is unavailable. Handle tests dispatch browser
+pointer events with only native capture transport stubbed; real hardware pointer
+capture still needs manual verification. No commit, push, or deployment was
+performed. Minecraft assets remain outside the repository and production bundle.
+
+## Slice box and opacity follow-up — 2026-12-10
+
+The user's screenshots superseded the original permanent white labels. The
+viewport now draws a dashed RGB-axis bounding box with transparent gaps and no
+white underlay, six real cube grips and stems, and labels on hover/focus/drag.
+Browser assertions verify actual cube pixels, projection-to-hit-area alignment,
+and six reachable controls; geometry checks cover whole-cell bounds and disposal.
+
+Two compositor issues were reproduced and corrected:
+
+- Renderer atlas shaders output display RGB directly; another output conversion
+  brightened retained textures. The offscreen passes now share that color
+  contract. Actual mid-tone stone/wood/grass, glass, water, and redstone compare
+  identically against the direct renderer at 0/10/25/50/100% context opacity.
+- Normal transparent retained materials omit depth writes, allowing context
+  behind water/stained glass to change their colors. A cached nearest-surface
+  depth-only pass preserves their normal RGB. The regression failed before the
+  correction and now reports zero retained-pixel differences with context behind
+  at 10/50/100/0%, with antialiasing both on and off. Context in front remains
+  visible. Cutout shader/atlas alpha handling is retained.
+
+Explicit release of context clones and replacement overlay materials also fixes
+an ownership gap in the optimized renderer's disposal path. A recording-renderer
+review probe verified depth-clone reuse/pruning, material/background/line/autoclear
+restoration (including exceptions), and explicit context disposal.
+
+Passed: production WASM/frontend build and TypeScript; all ten npm checks listed
+above; the slice check and production build rerun after the review fixes; actual
+browser control/non-stacking fixtures, live textured updates, independent
+inspection recovery in two reloaded app tabs, and color/depth regressions.
+Formatting and diff whitespace checks pass. The production build retains its
+existing large-chunk advisory.
+
+Fresh independent review: Standards has no remaining findings; Spec's transparent
+depth P2 is fixed and independently rechecked; Impeccable finish review returns
+`ship` for the scoped refinement. The final source detector has no findings;
+its regex-only scan does not establish parsed-page contrast or hardware behavior.
+
+Inspected desktop/source (1440×1000), orthographic (1250×900), focused grips,
+and refreshed README screenshots (1600×1000). Narrow layout evidence (390×900)
+uses the fixture's opt-in actual-canvas readback: this headless Chromium capture
+path omits some live WebGL tiles although readback contains the complete scene.
+Only that capture uses a raster of the actual live canvas; production UI and
+ordinary desktop/README captures are unchanged. This verifies layout/pixels,
+not physical-device touch or a full mobile redesign. Native interactive browser
+access remains unavailable; hardware pointer capture still needs user checking.
+
+README images now show the toolbar, box grips, and outside opacity. Screenshot
+origins are recorded in adjacent provenance sidecars; the raster provenance scan
+reports zero missing. Capture reproduction remains in the dev fixtures. Minecraft
+assets and private filesystem paths remain outside versioned files.
+
+No commit, push, or deployment was performed.

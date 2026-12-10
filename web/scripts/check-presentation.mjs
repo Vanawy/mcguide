@@ -225,6 +225,8 @@ function selectionSession(combineSteps = false, restored = 0) {
     lastValid: "source",
     savedSource: "source",
     filename: "guide.mcguide",
+    workspaceId: "presentation",
+    inspection: {},
     validationPending: false,
     core: { select: async (step, choices) => ({ step, choices }) },
     groupAt,

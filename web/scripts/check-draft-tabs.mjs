@@ -31,6 +31,8 @@ function session(copy) {
 async function tab(name, pageSession = session(), locks = navigator.locks) {
   const drafts = await openDraft(persistence, { session: pageSession, locks });
   const context = vm.createContext({
+    workspaceId: name,
+    inspection: { tool: "navigation" },
     source: name,
     lastValid: name,
     savedSource: name,

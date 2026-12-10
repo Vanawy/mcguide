@@ -78,7 +78,22 @@
             input.dispatchEvent(new Event("change"));
           }
           el("placeholders-toggle").click();
-          el("download-default-assets").click();
+          const localAssets = await fetch("/__fixture_assets");
+          if (
+            localAssets.ok &&
+            localAssets.headers.get("content-type")?.includes("zip")
+          ) {
+            el("choose-assets").click();
+            const files = new DataTransfer();
+            files.items.add(
+              new File([await localAssets.blob()], "fixture.jar"),
+            );
+            el("base-file").files = files.files;
+            el("base-file").dispatchEvent(new Event("change"));
+            el("assets-form").dispatchEvent(
+              new Event("submit", { cancelable: true }),
+            );
+          } else el("download-default-assets").click();
           await wait(
             () => !el("assets-dialog").open && el("empty-assets").hidden,
             1800,
@@ -90,12 +105,11 @@
           if (mode === "readme-build") {
             el("close-source").click();
           } else {
-            el("slice-button").click();
-            document.querySelector('#slice-panel [data-axis="2"]').click();
-            el("slice-enabled").checked = true;
-            el("slice-enabled").dispatchEvent(new Event("change"));
-            el("slice-max").value = "1";
-            el("slice-max").dispatchEvent(new Event("input"));
+            el("tool-slices").click();
+            el("slice-2-1-range").value = "1";
+            el("slice-2-1-range").dispatchEvent(new Event("input"));
+            el("slice-opacity").value = "20";
+            el("slice-opacity").dispatchEvent(new Event("input"));
             assert(
               el("slice-summary").textContent.includes("Z 0…1"),
               "Readme screenshot applies the Z slice",
@@ -111,9 +125,11 @@
           );
           await new Promise((resolve) => setTimeout(resolve, 800));
           assert(
-            el("empty-assets").hidden,
-            "Readme capture has textured assets",
+            el("empty-assets").hidden &&
+              !el("view-status").textContent.includes("Building"),
+            "Readme capture has a settled textured scene",
           );
+          document.activeElement?.blur();
         } else if (mode === "editor") {
           const guide = `mcguide 2
 minecraft: 26.3

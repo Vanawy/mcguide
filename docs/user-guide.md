@@ -26,10 +26,22 @@ repository. Minecraft's [EULA](https://www.minecraft.net/en-us/eula) applies.
 | -------------------------------------------- | ----------------------------------------------- |
 | Change steps                                 | Step cards or **Previous / Next**               |
 | Snap to a flat view                          | Click an axis on the orientation gizmo          |
-| Inspect the inside                           | **View → Slices**, with independent axis ranges |
+| Inspect the inside                           | **Slices** in the left toolbar, or **Alt+1** |
 | Highlight additions and removed-state ghosts | **Highlight changes** or **H**                  |
 | Show the origin marker                       | **O**                                           |
 | Configure placeholder materials              | **View → Placeholders** or **Alt+4**            |
+
+Slices shows a dashed bounding box with six cube grips and a top settings bar.
+Hover or focus a grip to see its axis and coordinate. Drag a handle or
+open **Properties** for X/Y/Z dual ranges and precise Min/Max coordinates. Typed
+coordinates apply on Enter or blur; Escape restores the current value. Focus a
+handle and use arrows for one block, Shift+arrows for ten, or Escape to cancel a
+drag. Camera controls stay available away from handles.
+
+**Outside opacity** fades excluded blocks without stacking their colors. Reset
+restores all ranges and keeps opacity. The hand-shaped **Navigation** tool hides
+slice controls while retaining the cut. Each tab remembers its inspection state;
+opening another guide resets it. **Frame build** fits the retained blocks.
 
 **View → Combine instruction-only steps** is on by default. Preparation steps join
 the next construction step, shown as a range such as **Steps 1–3**. Final notes

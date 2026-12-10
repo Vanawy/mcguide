@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Slice recovery</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module">
+      import { encodeGuide } from "/src/sharing.ts";
+      import { recall } from "/src/storage.ts";
+      const params = new URLSearchParams(location.search);
+      const tab = params.get("tab");
+      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const assert = (value, message) => {
+        if (!value) throw Error(message);
+      };
+      const wait = async (test, message) => {
+        for (let n = 0; n < 1000; n++) {
+          if (await test()) return;
+          await pause(20);
+        }
+        throw Error(message);
+      };
+      const el = (id) => document.getElementById(id);
+      function source(name) {
+        return `mcguide 2
+minecraft: 26.3
+name: ${name}
+title: ${name}
+begin
++ stone @ -4,0,-2..4,2,2
+end`;
+      }
+      async function open(name) {
+        location.hash = new URL(
+          await encodeGuide(source(name), location.href),
+        ).hash;
+        await wait(
+          () =>
+            el("guide-title").textContent === name ||
+            (el("operation-dialog").open && !el("accept-guide").hidden),
+          "Import did not prepare",
+        );
+        if (el("operation-dialog").open) el("accept-guide").click();
+        await wait(
+          () =>
+            el("guide-title").textContent === name &&
+            !el("operation-dialog").open,
+          "Import did not load",
+        );
+      }
+      function input(id, value) {
+        el(id).value = String(value);
+        el(id).dispatchEvent(new Event("input"));
+      }
+      if (tab) {
+        try {
+          await import("/src/main.ts");
+          await wait(
+            () => el("validation-status")?.textContent === "Guide is valid",
+            "App did not validate",
+          );
+          document.querySelector(".ai-tip-dismiss")?.click();
+          const phaseKey = "mcguide-slice-recovery-test";
+          const phase = sessionStorage.getItem(phaseKey);
+          const opacity = tab === "alpha" ? "25" : "70";
+          const min = tab === "alpha" ? "-2" : "0";
+          if (!phase) {
+            await open("tab-" + tab);
+            el("tool-slices").click();
+            input("slice-0-0-range", min);
+            input("slice-0-1-range", 2);
+            input("slice-opacity", opacity);
+            if (tab === "beta") el("slice-properties-close").click();
+            const id = sessionStorage.getItem("mcguide-draft-id");
+            await wait(
+              async () =>
+                (await recall("draft:" + id))?.source === source("tab-" + tab),
+              "Guide draft not durable",
+            );
+            sessionStorage.setItem(
+              phaseKey,
+              JSON.stringify({
+                id,
+                workspace: JSON.parse(
+                  sessionStorage.getItem("mcguide-inspection"),
+                ).workspace,
+              }),
+            );
+            location.reload();
+          } else {
+            const expected = JSON.parse(phase);
+            assert(
+              el("guide-title").textContent === "tab-" + tab,
+              "Refresh restored the other tab's guide",
+            );
+            assert(
+              el("tool-slices").getAttribute("aria-pressed") === "true",
+              "Refresh lost active tool",
+            );
+            assert(
+              el("slice-opacity").value === opacity &&
+                el("slice-0-0-range").value === min,
+              "Refresh lost this tab's range/opacity",
+            );
+            assert(
+              el("slice-panel").hidden === (tab === "beta"),
+              "Refresh lost Properties visibility",
+            );
+            assert(
+              sessionStorage.getItem("mcguide-draft-id") === expected.id,
+              "Refresh replaced tab ownership",
+            );
+            assert(
+              JSON.parse(sessionStorage.getItem("mcguide-inspection"))
+                .workspace === expected.workspace,
+              "Refresh changed inspection identity",
+            );
+            await open("another-" + tab);
+            assert(
+              el("tool-navigation").getAttribute("aria-pressed") === "true" &&
+                el("slice-panel").hidden,
+              "Another guide did not reset to Navigation",
+            );
+            assert(
+              el("slice-opacity").value === "0" &&
+                el("slice-0-0-range").value === "-4",
+              "Another guide inherited the old inspection",
+            );
+            window.opener.postMessage(
+              { fixture: params.get("token"), tab, ok: true },
+              location.origin,
+            );
+          }
+        } catch (error) {
+          window.opener.postMessage(
+            {
+              fixture: params.get("token"),
+              tab,
+              error: String(error.stack ?? error),
+            },
+            location.origin,
+          );
+        }
+      } else {
+        const token = crypto.randomUUID(),
+          children = [];
+        let failed;
+        const results = new Set();
+        window.addEventListener("message", (event) => {
+          if (event.origin !== location.origin || event.data?.fixture !== token)
+            return;
+          if (event.data.error) failed = event.data.error;
+          if (event.data.ok) results.add(event.data.tab);
+        });
+        try {
+          for (const name of ["alpha", "beta"]) {
+            const url = new URL(location.href);
+            url.searchParams.set("tab", name);
+            url.searchParams.set("token", token);
+            const child = window.open(url.href, "_blank");
+            assert(child, "Fixture child tab was blocked");
+            children.push(child);
+          }
+          await wait(() => {
+            if (failed) throw Error(failed);
+            return results.size === 2;
+          }, "Recovery tabs did not finish");
+          const result = document.createElement("output");
+          result.textContent =
+            "PASS · Actual app restored independent slices, opacity, tool, Properties, and guides in two reloaded tabs; another guide resets inspection.";
+          result.style.cssText =
+            "position:fixed;inset:auto 4px 4px auto;padding:12px;background:#2e6944;color:white;font:14px sans-serif;max-width:80ch";
+          document.body.append(result);
+        } catch (error) {
+          const result = document.createElement("pre");
+          result.textContent = String(error.stack ?? error);
+          result.style.cssText =
+            "position:fixed;inset:30px;background:#fff1f2;color:#b42332;white-space:pre-wrap";
+          document.body.append(result);
+        } finally {
+          children.forEach((child) => child.close());
+          if (window.__fixtureToken)
+            await fetch(`/__fixture_done?token=${window.__fixtureToken}`);
+        }
+      }
+    </script>
+  </body>
+</html>
