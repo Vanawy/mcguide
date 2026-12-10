@@ -28,7 +28,7 @@ const source = await readFile(
   "utf8",
 );
 const compilation = load_source(source);
-assert.equal(compilation.guide.steps.length, 4);
+assert.equal(compilation.guide.steps.length, 5);
 assert.equal(compilation.diagnostics.length, 0);
 
 const before = select_step(1);
@@ -37,7 +37,9 @@ assert.equal(
     .axis,
   "x",
 );
-assert.equal(preview_step(3).blocks.length, 4);
+const lastPreview = preview_step(4);
+assert.equal(lastPreview.blocks.length, 4);
+assert.ok(lastPreview.markers.some((marker) => marker.kind === "mob" && marker.id === "minecraft:villager" && marker.quantity === 1));
 assert.deepEqual(
   select_step(1),
   before,
