@@ -8,6 +8,16 @@ export interface PlacedBlock {
   pos: Position;
   state: BlockState;
 }
+export interface MarkerAnchor {
+  kind: MarkerKind;
+  pos: Position;
+  id: string;
+}
+export interface PlacedMarker extends MarkerAnchor {
+  quantity: number;
+}
+export type MarkerKind = "item" | "mob";
+export type MaterialKind = "block" | MarkerKind;
 export type TextToken =
   | { type: "text"; text: string }
   | { type: "coordinate"; label: string; min: Position; max: Position }
@@ -28,11 +38,14 @@ export interface Step {
   end_line: number;
   added: PlacedBlock[];
   removed: PlacedBlock[];
+  markers_added: PlacedMarker[];
+  markers_removed: PlacedMarker[];
 }
 export interface Guide {
   version: number;
   name: string | null;
   placeholders: string[];
+  marker_anchors: MarkerAnchor[];
   title: string;
   title_tokens: TextToken[];
   minecraft: string;
@@ -60,7 +73,13 @@ export type ReaderChoice =
   | { kind: "block"; state: BlockState };
 export type ReaderChoices = Record<string, ReaderChoice>;
 export interface ResourceSummary {
-  rows: { id: string; label: string; quantity: number; unassigned: boolean }[];
+  rows: {
+    kind: MaterialKind;
+    id: string;
+    label: string;
+    quantity: number;
+    unassigned: boolean;
+  }[];
   unassigned_supplies: { id: string; label: string }[];
   incomplete: boolean;
 }
@@ -71,6 +90,8 @@ export interface PreparedGuide {
   notices: string[];
 }
 export interface MaterialChange {
+  kind: MaterialKind;
+  markers: PlacedMarker[];
   operation: "add" | "remove";
   id: string;
   count: number;
@@ -82,17 +103,21 @@ export interface MaterialVariant {
   automatic_connections: boolean;
 }
 export interface Snapshot {
+  markers: PlacedMarker[];
+  marker_anchors: MarkerAnchor[];
   step: number;
   blocks: PlacedBlock[];
   added: PlacedBlock[];
   removed: PlacedBlock[];
+  markers_added: PlacedMarker[];
+  markers_removed: PlacedMarker[];
   changes: MaterialChange[];
   bounds: [Position, Position] | null;
 }
 export interface CatalogEntry {
   id: string;
   label: string;
-  kind: "item" | "block" | "placeholder";
+  kind: MaterialKind | "placeholder";
 }
 export type SliceRanges = [
   [number, number] | null,

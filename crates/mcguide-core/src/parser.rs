@@ -323,40 +323,78 @@ fn parse_change(line: &str, span: Span, version: u8) -> Result<Change, String> {
         .split_once('@')
         .ok_or("Expected `+ block @ x,y,z` or `- block @ x,y,z`.")?;
     let spec = spec.trim();
-    let (name, properties) = if let Some((name, tail)) = spec.split_once('[') {
-        let inner = tail
-            .strip_suffix(']')
-            .ok_or("Close block properties with `]`.")?;
-        let mut properties = BTreeMap::new();
-        if inner.is_empty() {
-            return Err("A property list needs key=value entries.".into());
-        }
-        for pair in inner.split(',') {
-            let (key, value) = pair
-                .split_once('=')
-                .ok_or("Properties use `key=value`, separated by commas.")?;
-            if !identifier_part(key.trim()) || !identifier_part(value.trim()) {
-                return Err("Invalid property name or value.".into());
+    let marker = [("item", MarkerKind::Item), ("mob", MarkerKind::Mob)]
+        .into_iter()
+        .find_map(|(prefix, kind)| {
+            spec.strip_prefix(prefix)
+                .filter(|tail| tail.starts_with(char::is_whitespace))
+                .map(|tail| (kind, tail))
+        });
+    let target =
+        if let Some((kind, marker)) = marker {
+            if version != 2 {
+                return Err(format!(
+                    "{} commands require format 2; migrate the guide first.",
+                    kind.name()
+                ));
             }
-            if properties
-                .insert(key.trim().into(), value.trim().into())
-                .is_some()
-            {
-                return Err(format!("Duplicate property `{}`.", key.trim()));
+            let (name, quantity) =
+                match marker.split_once('*') {
+                    Some((name, value)) => {
+                        let value = value.trim();
+                        let quantity = value.parse::<u64>().ok().filter(|n| *n > 0)
+                    .filter(|_| !value.is_empty() && value.bytes().all(|c| c.is_ascii_digit()))
+                    .ok_or("Marker quantity must be a positive decimal integer within u64 range.")?;
+                        (name.trim(), quantity)
+                    }
+                    None => (marker.trim(), 1),
+                };
+            if !valid_identifier(name) {
+                return Err(format!(
+                    "Invalid {} identifier `{name}`; marker commands accept plain IDs only.",
+                    kind.name()
+                ));
             }
-        }
-        (name.trim(), properties)
-    } else {
-        (spec, BTreeMap::new())
-    };
-    if !valid_identifier(name) {
-        return Err(format!("Invalid block identifier `{name}`."));
-    }
-    let id = if name.contains(':') {
-        name.into()
-    } else {
-        format!("minecraft:{name}")
-    };
+            ChangeTarget::Marker {
+                kind,
+                id: canonical_id(name),
+                quantity,
+            }
+        } else {
+            let (name, properties) = if let Some((name, tail)) = spec.split_once('[') {
+                let inner = tail
+                    .strip_suffix(']')
+                    .ok_or("Close block properties with `]`.")?;
+                let mut properties = BTreeMap::new();
+                if inner.is_empty() {
+                    return Err("A property list needs key=value entries.".into());
+                }
+                for pair in inner.split(',') {
+                    let (key, value) = pair
+                        .split_once('=')
+                        .ok_or("Properties use `key=value`, separated by commas.")?;
+                    if !identifier_part(key.trim()) || !identifier_part(value.trim()) {
+                        return Err("Invalid property name or value.".into());
+                    }
+                    if properties
+                        .insert(key.trim().into(), value.trim().into())
+                        .is_some()
+                    {
+                        return Err(format!("Duplicate property `{}`.", key.trim()));
+                    }
+                }
+                (name.trim(), properties)
+            } else {
+                (spec, BTreeMap::new())
+            };
+            if !valid_identifier(name) {
+                return Err(format!("Invalid block identifier `{name}`."));
+            }
+            ChangeTarget::Block(BlockState {
+                id: canonical_id(name),
+                properties,
+            })
+        };
     let coordinates = coordinates
         .trim()
         .strip_suffix(';')
@@ -381,10 +419,18 @@ fn parse_change(line: &str, span: Span, version: u8) -> Result<Change, String> {
     }
     Ok(Change {
         operation,
-        block: BlockState { id, properties },
+        target,
         regions,
         span,
     })
+}
+
+fn canonical_id(name: &str) -> String {
+    if name.contains(':') {
+        name.into()
+    } else {
+        format!("minecraft:{name}")
+    }
 }
 
 pub(crate) fn valid_identifier(value: &str) -> bool {

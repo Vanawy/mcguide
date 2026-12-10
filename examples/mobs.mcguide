@@ -1,0 +1,49 @@
+mcguide 2
+minecraft: 26.3
+name: mob-markers
+title: Villagers, mobs, and items
+
+begin
+title: Mark the mobs
+description:
+Two [mob:villager] markers share @0,0,0 with a [glass] block and [water_bucket].
+The [mob:zombie] has a supported head. The [mob:cow] uses a named marker.
+At @-1,0,0, [mob:cod] and [cod] are distinct mob and item requirements.
++ stone @ -2,-1,-1..3,-1,1
++ glass @ 0,0,0
++ mob villager * 2 @ 0,0,0
++ item water_bucket @ 0,0,0
++ mob zombie @ 1,0,0
++ mob cow @ 2,0,0
++ mob cod * 3 @ -1,0,0
++ item cod * 2 @ -1,0,0
+end
+
+begin
+title: Adjust mob quantities
+description:
+One more [mob:villager] joins the shared coordinate. Another villager is marked
+one layer higher at @0,1,1. Remove one [mob:cod]; its two item units remain intact.
++ mob villager @ 0,0,0; 0,1,1
+- mob cod @ -1,0,0
+end
+
+begin
+title: Remove two villagers
+description:
+Remove two [mob:villager] units at @0,0,0, leaving one. Remove the [mob:cow] marker too; its ghost keeps its name. Add one
+[villager_spawn_egg] item elsewhere. Mob counts never turn into spawn-egg counts.
+- mob villager * 2 @ 0,0,0
+- mob cow @ 2,0,0
++ item villager_spawn_egg @ 1,0,0
+end
+
+begin
+title: Reuse the remaining villager
+description:
+Move the remaining [mob:villager] marker. The reusable-resource model counts four
+villagers for construction and two in the final build. This guide describes
+positions and requirements; it does not simulate mob behavior or transport.
+- mob villager @ 0,0,0
++ mob villager @ 2,0,1
+end

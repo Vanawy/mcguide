@@ -52,10 +52,67 @@ pub struct BlockState {
     pub properties: BTreeMap<String, String>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlacedBlock {
     pub pos: Position,
     pub state: BlockState,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MaterialKind {
+    Block,
+    Item,
+    Mob,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MarkerKind {
+    Item,
+    Mob,
+}
+impl MarkerKind {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Item => "item",
+            Self::Mob => "mob",
+        }
+    }
+}
+impl From<MarkerKind> for MaterialKind {
+    fn from(kind: MarkerKind) -> Self {
+        match kind {
+            MarkerKind::Item => Self::Item,
+            MarkerKind::Mob => Self::Mob,
+        }
+    }
+}
+
+/// Counted markers share an anchor without occupying its block cell.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PlacedMarker {
+    pub kind: MarkerKind,
+    pub pos: Position,
+    pub id: String,
+    pub quantity: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize)]
+pub struct MarkerAnchor {
+    pub kind: MarkerKind,
+    pub pos: Position,
+    pub id: String,
+}
+
+#[derive(Clone, Debug)]
+pub enum ChangeTarget {
+    Block(BlockState),
+    Marker {
+        kind: MarkerKind,
+        id: String,
+        quantity: u64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,8 +124,8 @@ pub enum Operation {
 #[derive(Clone, Debug)]
 pub struct Change {
     pub operation: Operation,
-    /// Only explicitly authored properties; removals treat these as guards.
-    pub block: BlockState,
+    /// Block targets retain authored properties as removal guards; markers carry units.
+    pub target: ChangeTarget,
     pub regions: Vec<Region>,
     pub span: Span,
 }
@@ -131,6 +188,8 @@ pub struct CompiledStep {
     pub added: Vec<PlacedBlock>,
     /// Exact pre-removal states make replay reversible and ghosts faithful.
     pub removed: Vec<PlacedBlock>,
+    pub markers_added: Vec<PlacedMarker>,
+    pub markers_removed: Vec<PlacedMarker>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -138,6 +197,8 @@ pub struct CompiledGuide {
     pub version: u8,
     pub name: Option<String>,
     pub placeholders: Vec<String>,
+    /// All authored item anchors keep visual layout stable across steps.
+    pub marker_anchors: Vec<MarkerAnchor>,
     pub title: String,
     pub title_tokens: Vec<TextToken>,
     pub minecraft: String,

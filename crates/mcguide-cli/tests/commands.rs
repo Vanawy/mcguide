@@ -14,7 +14,7 @@ fn cli_reports_compact_validation_and_one_based_snapshots() {
     assert!(validation.status.success());
     let report: serde_json::Value = serde_json::from_slice(&validation.stdout).unwrap();
     assert_eq!(report["valid"], true);
-    assert_eq!(report["step_count"], 4);
+    assert_eq!(report["step_count"], 5);
     assert_eq!(report["diagnostics"], serde_json::json!([]));
     assert!(
         report.get("guide").is_none(),

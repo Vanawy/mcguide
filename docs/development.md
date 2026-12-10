@@ -76,6 +76,9 @@ Build WASM and the frontend before running browser-module checks:
 ```sh
 npm --prefix web run build
 npm --prefix web run test:wasm
+npm --prefix web run test:items
+npm --prefix web run test:mobs
+npm --prefix web run test:marker-facing
 npm --prefix web run test:v2
 npm --prefix web run test:workers
 npm --prefix web run test:assets

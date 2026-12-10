@@ -8,5 +8,13 @@
     "source": "https://raw.githubusercontent.com/misode/mcmeta/26.3-summary/registries/data.json",
     "source_sha256": "2e092bc461886f1af5a24727af4ba6a6839768a7cf2e1410b8cae495987f7dc0",
     "vendored_sha256": "0e723e5f2ec470902d3383ab10b22980527f49483c4cc15488349fcefb450bfd"
+  },
+  "mobs": {
+    "source": "Java 26.3 public EntityTypes generic declarations and BuiltInRegistries.ENTITY_TYPE",
+    "classification": "Mob.class.isAssignableFrom(concrete generic entity class); coverage asserted for every registered entity type",
+    "client_sha256": "4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d",
+    "vendored_sha256": "7189ae1cb742a6ecec97c4d07b0e92ab11803cfc46c03f49ddd10a99a5db8d9e",
+    "entity_types": 161,
+    "mob_types": 90
   }
 }

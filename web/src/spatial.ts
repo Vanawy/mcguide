@@ -69,7 +69,7 @@ export function spatialHelpers(scene: THREE.Scene, host: HTMLElement) {
     },
     reference(
       target: RegionTarget | null,
-      blocks: PlacedBlock[],
+      blocks: { pos: Position }[],
       ranges: SliceRanges,
     ) {
       dispose(reference);
@@ -90,7 +90,11 @@ export function spatialHelpers(scene: THREE.Scene, host: HTMLElement) {
       reference.add(outline(cellBounds(target), 0xb47910, cut ? 0.25 : 0.95));
       if (cut && !outside)
         reference.add(outline(cellBounds(clipped), 0xb47910, 0.9));
-      const matches = blocks.filter(
+      const matches = [
+        ...new Map(
+          blocks.map((block) => [block.pos.join(","), block]),
+        ).values(),
+      ].filter(
         (b) =>
           insideSlices(b.pos, ranges) &&
           b.pos.every((p, a) => p >= target.min[a] && p <= target.max[a]),

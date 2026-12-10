@@ -301,6 +301,59 @@ record IDs. Its 1000×800 capture reports PASS. This native-browser persistence
 check complements the application-call-site Node test; it does not emulate
 IndexedDB or claim to exercise every viewer interaction.
 
+
+## Guide items — 2026-12-10
+
+Implemented in the separate `codex/non-block-items` worktree against
+`c1b92c67c3a73d1cd67e5344d2172a85767f9781`. No original slice work was copied or
+modified. The [approved contract](docs/specs/guide-items.md) preserves provisional
+Q11 visual approval as a user review gate.
+
+- Native workspace tests: 38 passed, including seven new core item tests and one
+  new ECS item-replay test. They cover repeated/overlapping ranges, quantities,
+  pre-step removals, mixed block/item rejection, u64 limits and checked preflight
+  overflow, compact large quantities, reuse/exclusion/final credits, and separate
+  item/block stock (including unassigned block supplies). `cargo fmt --all
+  --check` and Clippy with `-D warnings` pass. The portable authoring helper
+  validates its updated example through the real CLI; the five-step item demo
+  validates with 34 raw operations.
+- Browser contracts: `test:items` passes through production WASM for co-location,
+  item-only step grouping, scrubbing/thumbnail isolation, stale preview, separate
+  resource units, and exact Number.MAX_SAFE_INTEGER transport. Existing
+  `test:wasm`, `test:workers`, `test:presentation`, `test:editor`, `test:assets`,
+  `test:v2`, `test:orientation`, `test:panes`, and `test:drafts` pass. TypeScript
+  checking passes. The worker's existing 100k-wire check remains responsive.
+- Isolated Chromium verification at 1440×1000 and 800×900 loads a local Java 26.3
+  client JAR and actual app/renderer/WASM modules. Verified all five thumbnails,
+  step navigation, water and solid blocks sharing item anchors, partial removal
+  quantities, Resources with six reusable buckets, an item-only scene, no page
+  overflow, anchor-based slice filtering, missing model/parent and texture pack
+  overrides, and restoration when switching back to complete assets. The
+  screenshot helper captured before async startup; final inspected captures were
+  taken after the test waited for finished previews. Local review captures are
+  under `.tools/item-shots/` (ignored). Assets and temporary review fixtures stay
+  under `.tools/review/`, outside production public assets.
+- Production static build passes. Checked that `web/dist` contains no local
+  review fixtures or Minecraft client JAR. Vite retains its non-failing large
+  bundle advisory. No game assets were committed or shipped with this feature.
+- Two independent code-review axes inspected tracked changes and all new files.
+  Standards found new hardcoded overlay colors, now replaced with shared theme
+  tokens; Spec found no material mismatch. A nonblocking representation concern
+  remains: the centralized material-row struct distinguishes kind plus item/block
+  detail vectors rather than using a tagged payload enum. The final asset-source
+  fallback helper, shared template material/disposal ownership, and explicit
+  counter-overflow diagnostic were rechecked with no material findings.
+
+The initial rendered inspection also caught invisible live-quantity text from a
+nonexistent CSS token and overlapping live/diff badges. Both are fixed: the
+correct text token is used, and camera-space pixel rows separate current quantity
+from green +N/red −N changes. Removed-only geometry is explicitly a red wire ghost.
+
+Outstanding: the user's Q11 visual judgment of the initial above-cell grid,
+through-block appearance, scale, and badges. These checks do not approve that
+appearance on the user's behalf or claim arbitrary-density readability. The
+separate slice rework and its pending review remain outside this branch.
+
 ## Slice inspection rework — 2026-12-09
 
 Implemented the approved [Q1–Q31 contract](docs/specs/slice-inspection.md):
@@ -403,6 +456,38 @@ assets and private filesystem paths remain outside versioned files.
 
 No commit, push, or deployment was performed.
 
+
+## Main working-tree sync and item/slice integration — 2026-12-10
+
+At the user's request, incorporated a frozen read-only snapshot of the original
+main checkout's uncommitted changes. At first, both refs remained at `c1b92c6`. Main was then committed as
+`ba01009e5bcbd5f4e9312e693498f0b80c7b1c40`; after reconciling its final delta,
+this branch was advanced to that base while preserving all working files. No
+new commit, push, deployment, or original-checkout write was performed here.
+The feature's 39 changed/new files and main's 40 changed/new files were saved
+under `.tools/before-main-update/` before merging. Conflicts in documentation,
+script registration, and the viewport were resolved to retain both features.
+A subsequent main-side development-note update was also included.
+
+TypeScript, production build, `test:slices`, `test:panes`, `test:presentation`,
+`test:drafts`, and `test:items` pass. The isolated browser's full item regression
+still passes against the new renderer. A separate actual-app check verifies an
+item-only guide's slice limits/empty state, a selected one-layer slice, outside
+marker/badge fading at 50%, invariant resource quantities, and tab-local slice
+recovery across reload. Inspected `.tools/item-shots/slice-inside.png` and
+`slice-context.png`. Current item overlays paint after the slice compositor;
+outside live models and badges use its depth-aware, nearest-surface context
+pass with one opacity application. In-slice removal ghosts supply framing bounds
+when an otherwise empty step has highlights enabled. Mob-marker implementation has not begun.
+
+
+Focused Spec review of this integration found outside badges bypassing context
+depth/non-stacking composition, and empty item-removal steps losing their ghost
+framing. Both are fixed: outside sprites participate in the single-fade context
+depth pass, and an otherwise empty H-enabled step uses in-slice item ghost bounds.
+An actual-app regression verifies an emptied item-only step at x=1000 remains
+framed on its removal ghost; the updated outside-context checks also pass.
+
 ## Selected-step slice bounds — 2026-12-10
 
 Follow-up to production witch-farm screenshots: Frame build correctly fitted the
@@ -444,3 +529,110 @@ findings; it does not establish parsed-page contrast.
 A fresh Impeccable finish review returned `ship` for the scoped refinement.
 No material visual fixes remain. Commit, push, and deployment were authorized
 separately after this verification.
+
+
+## Guide mobs and second main sync — 2026-12-10
+
+Integrated main `35450351a350817b94b69ae070554efaccbd25c4` with a three-way merge
+from the prior `ba01009` base. Saved all local changed/new files first in
+`.tools/before-main-3545035/worktree.tar.gz`; resolved the append-only verification
+conflict by retaining both records. The branch base advanced while preserving
+uncommitted item/mob work. No original-checkout write, feature commit, push, or
+deployment occurred.
+
+Verification after integration:
+
+- All 44 native tests, Rust formatting, and Clippy with warnings denied pass.
+  Mob cases cover pinned type scope, shared item/mob IDs at the same coordinate,
+  pre-step transactional removals, reuse/exclusion, explicit prose references,
+  separate spawn-egg stock, and forward/reverse replay.
+- Production WASM/frontend build, TypeScript, and all 12 npm check suites pass.
+  The existing bundle-size advisory remains. Audited production output: no local
+  game JAR, review HTML, or missing-asset ZIP fixtures. The portable authoring
+  skill validator and diff whitespace check pass.
+- Actual isolated Chromium item regression passes navigation, Resources,
+  thumbnails, item-only framing, authored-anchor slicing, missing-model/texture
+  fallbacks, and pack switching. The combined slice regression passes outside
+  badge depth/fading, reload recovery, and empty-removal ghost framing at x=1000.
+- Actual mob app checks pass villager/native head assets, named generic markers,
+  separate Cod item/mob Resources, partial removal and a completely removed cow
+  ghost retaining its name, 800px overflow checks, and marker-only selected-step
+  bounds (Y=0 expanding to Y=3). An outside fallback line is verified at draw time
+  to use depth testing/writes with no blending, alongside the sprite policy.
+- Opened all five mob captures under `.tools/item-shots/`: `mobs.png`,
+  `mob-removal.png`, `mob-resources.png`, `mobs-narrow.png`, and
+  `mob-slice-context.png`. Scoped UI detector reports no findings. These captures
+  are test evidence, not the user's pending Q11 visual acceptance.
+
+Focused Spec review's two findings are fixed and independently rechecked: fully
+removed named/missing-asset markers retain their type name, and outside fallback
+lines follow the same nearest-surface depth policy as meshes/sprites. Standards
+recheck confirms reproducible mob catalog export/compaction and pinned-client
+provenance; no remaining material findings on either axis. The export classifies
+all 161 entity types, producing 90 Mob-derived type IDs without game assets.
+
+The running local review fixture loads `examples/mobs.mcguide` with the user's
+local game assets on port 5191. All feature work remains uncommitted. Q11 final
+visual approval remains pending.
+
+
+The fresh Impeccable finish review returned `ship` for the scoped item/mob
+extension across the five captures (1440px and 800px), with no material fixes.
+The documenter compared the extension with DESIGN.md and its sidecar, found no
+token drift, and preserved both. PRODUCT.md's absence predates this work. This
+review does not replace Q11's user appearance approval; crowded co-located badges
+remain available for that review.
+
+
+## Camera-facing marker correction — 2026-12-10
+
+User feedback identified the zombie head changing oddly during orbit and requested
+that items always face the camera. The minimal local-asset render loop
+`.tools/verify-marker-facing.mjs` reproduced the change for zombie, water bucket,
+and villager, without guide loading/replay being involved. Native models had no
+camera-facing render hook. World-fixed marker rotation caused the pose change;
+a second render probe showed that world-fixed item-light directions also caused
+orbit darkening after rotation was corrected.
+
+Each marker now has a camera-facing parent around its existing model pose and
+diff outlines. Its authored anchor/slot stays fixed. The template's local
+`light0`, `light1`, and directional shade override follow the camera, with initial
+vectors retained to prevent cumulative rotation. Material/texture ownership and
+quantity label behavior stay intact. The same update seam serves live, outside,
+and thumbnail scenes.
+
+The permanent `test:marker-facing` regression was red before the fix and now
+passes perspective/orthographic orbit, parent rotations, stable co-located slots,
+partial/full removals and additions, and camera-relative lighting. The actual
+Chromium render loop now returns zero pixel difference at all four tested
+angles for each of the three real local-asset models. Front/orbit capture pairs
+are under `.tools/item-shots/facing-*.png`.
+
+TypeScript, production frontend build, item/mob WASM suites, and full actual-app
+item/mob/slice regressions pass after the change. Scoped UI detection and diff
+whitespace checks pass. No Rust/domain/source-format change was required. The
+change remains uncommitted; Q11's general appearance approval remains pending.
+
+
+Fresh Impeccable review returned `ship` for the camera-facing correction, with
+no material fixes. The documenter checked the updated workspace captures and six
+pixel-identical facing captures and preserved the incumbent system files. This
+scoped verdict does not approve Q11's general marker composition.
+
+
+## Release approval and portable skill — 2026-12-10
+
+The user approved commit, push, and deployment after the camera-facing fix and
+requested the MCGuide skill update. This supersedes earlier pending Q11 and
+publication restrictions in the chronological record.
+
+The repository skill and `/home/vanawy/.codex/skills/mcguide` now match for the
+entrypoint, format reference, example, and validator helper. Coverage includes
+item/mob syntax, explicit mob references, separate resource units, shared raw
+operation budgeting, supported mob scope/fallbacks, and camera-facing behavior.
+The sample now includes a villager marker. Both skill packages pass validation;
+both helpers validate the sample and full item/mob examples without diagnostics.
+The current native CLI is installed so the portable helper uses the shared
+compiler outside the repository. All 44 native tests, formatting, and Clippy pass
+with the updated sample. Production artifacts will be built from the committed
+revision; the release records its full source hash.

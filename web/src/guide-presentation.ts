@@ -1,4 +1,4 @@
-import type { Step } from "./types";
+import type { Step, MaterialKind } from "./types";
 
 export interface StepGroup {
   start: number;
@@ -17,7 +17,13 @@ export function stepGroups(steps: Step[], combine: boolean): StepGroup[] {
   const groups: StepGroup[] = [];
   let start = 0;
   steps.forEach((step, index) => {
-    if (!step.added.length && !step.removed.length) return;
+    if (
+      !step.added.length &&
+      !step.removed.length &&
+      !step.markers_added?.length &&
+      !step.markers_removed?.length
+    )
+      return;
     groups.push({ start, end: index, change: index });
     start = index + 1;
   });
@@ -48,3 +54,7 @@ export function stepLabel(group: StepGroup): string {
     ? `Step ${group.start + 1}`
     : `Steps ${group.start + 1}–${group.end + 1}`;
 }
+
+/** Unit labels stay explicit when item IDs also have a block form. */
+export const unitLabel = (kind: MaterialKind, quantity: number) =>
+  `${kind}${quantity === 1 ? "" : "s"}`;

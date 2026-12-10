@@ -4,6 +4,13 @@ Status: complete contract approved by the user with “go for it” on 2026-12-0
 including Q11. Implemented locally; see [VERIFICATION.md](../../VERIFICATION.md)
 for automated and rendered checks.
 
+## Guide-item extension
+
+The approved [guide-items contract](guide-items.md) extends stock accounting to
+explicit item units in a separate pool from block cells, even for matching IDs.
+Materials-excluded item additions supply shortfalls under the same chronology
+and final-credit rules. Existing block-only behavior below remains unchanged.
+
 ## Accepted decisions
 
 - **Q1 — Field:** optional step-level `exclude-materials: true` or `false`,

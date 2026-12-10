@@ -53,7 +53,7 @@ exclude-materials: true
 end
 ```
 
-Excluded additions represent blocks the builder already has. Replay, conflicts,
+Excluded additions represent blocks, explicit guide items, or mobs the builder already has. Replay, conflicts,
 highlights, previews, and authored instruction quantities are unchanged. Resources
 reuses stock released by removals before obtaining more; excluded steps supply
 only shortfalls. Supply becomes available when the step is reached, never reducing
@@ -68,17 +68,99 @@ Instruction-only and removal-only excluded steps introduce no stock.
 - oak_log @ 1,1,0
 ```
 
-Each change is `+` or `-`, a canonical block ID, optional `[key=value,...]`, `@`, and semicolon-separated points/ranges. A final semicolon is allowed. Whitespace around command separators is accepted. A point has three signed decimal integers in the inclusive i32 interval −2147483648…2147483647. X is east, Y up, Z south; origin is always `(0,0,0)` and negative positions are valid.
+Each block change is `+` or `-`, a canonical block ID, optional `[key=value,...]`, `@`, and semicolon-separated points/ranges. A final semicolon is allowed. Whitespace around command separators is accepted. A point has three signed decimal integers in the inclusive i32 interval −2147483648…2147483647. X is east, Y up, Z south; origin is always `(0,0,0)` and negative positions are valid.
 
 A range `x,y,z..x,y,z` fills the inclusive 3D cuboid between unordered corners. Equal axes form a layer/line; entirely identical corners select one cell and warn. Points and ranges may be mixed on either operation. Source stays compact; validation never rewrites ranges into lists.
 
-An omitted namespace means `minecraft`. Build commands require registry block IDs: prose `[redstone]` is an item reference, while a wire placement uses `redstone_wire`. Air is empty space, not a placement; remove an existing block instead. Resource packs change appearance, not valid IDs/properties. Additions normalize omitted properties to pinned registry defaults, with the wire exception below. Specify other blocks' required orientation explicitly. The viewer does not run ticks, circuit-power simulation, fluid updates, or general placement physics.
+An omitted namespace means `minecraft`. Block commands require registry block IDs: prose `[redstone]` is an item reference, while a wire placement uses `redstone_wire`. Air is empty space, not a placement; remove an existing block instead. Resource packs change appearance, not valid IDs/properties. Additions normalize omitted properties to pinned registry defaults, with the wire exception below. Specify other blocks' required orientation explicitly. The viewer does not run ticks, circuit-power simulation, fluid updates, or general placement physics.
 
 For `redstone_wire`, prefer omitted `north/east/south/west` properties. The viewer computes those connections from the full step, before slices and after reader placeholder choices, using Java 26.3 static block-support/connection rules. For example, `+ redstone_wire @ 0,1,0..4,1,0` lays a line without listing per-cell connections. Neighbor additions/removals refresh its shape; removed ghosts use the preceding step's neighbors. Explicit directional values override inference. An isolated automatic wire is a cross; specify all four directions as `none` for an intentional dot. `power` remains explicit/default 0 and never propagates through a circuit. Automatic directions remain omitted in logical snapshots so reverse replay retains their intent; removal guards can test their resolved pre-step values. Animated block-entity support shapes are outside this static inference.
 
-## Transactional replay and conflicts
+## Guide items
 
-The guide starts empty. For each step:
+Format 2 accepts item operations separately from placed blocks:
+
+```text
++ item water_bucket @ 0,0,0; 1,0,0
++ item redstone * 3 @ 0,0,0
+- item water_bucket * 2 @ 0,0,0
+```
+
+Use a plain registered item ID, with `minecraft:` implied for short IDs. Items
+that also have a block form (such as stone) are valid items; the explicit `item`
+keyword distinguishes them from block placement. Item properties, components,
+NBT, and configurable item placeholders are unsupported. Unknown IDs are errors;
+missing local assets use a visible placeholder/warning without invalidating the
+guide. Format 1 must migrate before using item commands.
+
+Optional `* N` before `@` sets a positive decimal integer quantity (u64 range);
+omission means one. The same semicolon-separated points and inclusive cuboid
+ranges apply. N units are added/removed at **every coordinate occurrence**:
+repeated points, overlapping ranges, and repeated lines sum quantities, rather
+than using block overlap coalescing. Arithmetic overflow is an error. For example,
+`+ item water_bucket * 2 @ 0,0,0..1,0,0; 1,0,0` adds two units at the first cell
+and four at the second, costing six raw operations.
+
+Items persist until explicitly removed. Multiple IDs and quantities may share a
+coordinate with each other and with a block. Item operations never change block
+occupancy; block changes never remove items. All item removals validate against
+pre-step quantities, before additions regardless of textual order. An excessive
+removal rejects the whole guide, including otherwise-valid block changes. Exact
+quantities replay backward. Item-only changing steps are construction steps.
+
+Resources pools item units separately from block cells even when IDs match.
+Removed item units can supply later additions of that item ID. Materials-excluded
+steps supply item shortfalls chronologically under the same reuse/final-credit
+rules as blocks. No block-to-item, water-to-bucket, filled-to-empty-bucket,
+inventory, stack-size, or consumption conversion is inferred. Step changes count
+operation quantities; Resources counts additional stock requirements. Both show
+item and block units separately.
+
+The viewer uses static camera-facing item geometry and quantity badges. Markers
+keep their icon pose and lighting as the camera moves. Visual offsets do not
+change authored coordinates, slices, or references; item commands encode no facing
+or rotation state.
+
+## Guide mobs
+
+Format 2 also supports explicit counted mob markers:
+
+```text
++ mob villager * 2 @ 0,0,0
++ mob cod @ 0,0,0
++ item cod @ 0,0,0
+- mob villager @ 0,0,0
+```
+
+Use a plain pinned Java 26.3 mob type ID; short IDs imply `minecraft`. Villagers
+and other Mob types are supported; players, armor stands, items, projectiles,
+and other non-mob entity types are excluded. Professions, ages, equipment, NBT,
+and configurable mob placeholders are unsupported.
+
+All quantity, range/repetition, persistence, pre-step removal, atomic replay,
+co-location, operation-budget, reuse, and materials-exclusion rules for guide
+items also apply to mobs. Mob units remain a separate kind from item units and
+block cells. A cod mob and a cod item can share an anchor and never supply or
+remove each other. Villager counts never become spawn-egg item counts. Mobs
+remain static markers; the viewer does not simulate AI, breeding, or transport.
+
+In titles/descriptions, use `[mob:villager]` or `[mob:cod]` for mob icons/names.
+`[mob:minecraft:cod]` is equivalent. Existing bare `[cod]` still resolves its
+item icon. Unknown mob prose references warn; unknown mob commands are errors.
+Mob commands count as construction changes, including in otherwise item/block
+free guides.
+
+The viewer renders a villager head/nose with local game textures and reuses
+supported head/skull models for other covered types. Types without supported
+head geometry use named 3D markers; missing required textures/models use
+identifiable fallbacks and warnings. Mob markers and their change outlines face
+the camera with a fixed icon pose; they do not represent entity facing. Quantity
+badges, removal-ghost names, slices, and coordinate targets retain the authored
+anchor and exact counts.
+
+## Block replay and conflicts
+
+The block world starts empty. For block changes in each step:
 
 1. Normalize additions and coalesce same-operation overlaps. Matching normalized added states warn and count once; different IDs/states error. Compatible overlapping removals warn and combine all specified property guards; contradictory guards error.
 2. Check removals against the world immediately before the step. The ID and every explicit property guard must match. Prefer ID-only removals; orientation is optional. Exact removed states are captured for ghosts and backward replay.
@@ -89,7 +171,7 @@ A removal plus addition at one coordinate is an explicit replacement, in either 
 
 ## Expansion budget and approval
 
-Default budget: **100,000 raw coordinate visits across the complete guide**, including additions, removals, repeated points, and overlaps before coalescing. A checked volume preflight runs before expansion. Optional top-level `requested-budget: N` is a positive decimal integer request, not permission.
+Default budget: **100,000 raw operations across the complete guide**: one per block coordinate visit, and N per item or mob coordinate visit for quantity N, including additions, removals, repetitions, and overlaps before any aggregation. A checked volume preflight runs before expansion. Optional top-level `requested-budget: N` is a positive decimal integer request, not permission.
 
 The browser provides source inspection and a session-only Raise limit action; an oversized opened guide with a request invites review. Editing does not repeatedly prompt. Opening another guide or reloading resets permission. CLI validation/migration remain noninteractive and require explicit `--budget N` for an override.
 
@@ -118,11 +200,11 @@ Material references `[id]` work in document/step titles and descriptions. Bare I
 
 Prefix a numeric candidate with `\` to display it literally: `\@1,2,3`. Exactly one backslash is consumed, so `\\@1,2,3` displays one backslash and the literal coordinates. This also escapes malformed numeric candidates. Coordinate actions highlight cells/empty regions independently of change overlays, keep the camera until Frame reference is chosen, and respect slices. They are disabled when current source is invalid/pending.
 
-The Resources summary reports additional block-cell requirements, not inventory/crafting/stack amounts. Include temporary counts all additional stock needed chronologically, assuming removed blocks can be reused. Disabling it credits actual already-available supply against final live counts, regardless of which cells survive. Without excluded additions these are the original peak/final counts. Pool by resolved block ID, ignoring properties; None contributes nothing. Unassigned requirements or stock that may affect reuse mark totals incomplete; zero-cost unassigned supplies appear separately and are included in Copy list.
+The Resources summary reports additional block-cell, explicit item-unit, and mob-unit requirements in separate pools, not inferred inventory/crafting/stack amounts. Include temporary counts all additional stock needed chronologically, assuming removed blocks can be reused. Disabling it credits actual already-available supply against final live counts, regardless of which cells survive. Without excluded additions these are the original peak/final counts. Pool by resolved block ID, ignoring properties; None contributes nothing. Unassigned requirements or stock that may affect reuse mark totals incomplete; zero-cost unassigned supplies appear separately and are included in Copy list.
 
 ## Version 1 and migration
 
-Version 1 accepts explicit points, retains duplicate-operation errors, and treats description coordinates as literal prose. New metadata, ranges, and placeholders require format 2. Validate old source under its original rules first; invalid old source cannot be migrated.
+Version 1 accepts explicit points, retains duplicate-operation errors, and treats description coordinates as literal prose. New metadata, ranges, placeholders, item commands, and mob commands require format 2. Validate old source under its original rules first; invalid old source cannot be migrated.
 
 The shared migration changes the header, inserts targeted coordinate escapes to preserve formerly literal description text (including existing backslashes/malformed candidates), and normalizes CRLF to LF. It preserves unrelated characters, comments, formatting, BOM, and final-newline presence; it does not compact positions, insert metadata, change game versions, or save automatically. The browser migrates valid old files/recovered drafts in memory with notice and unsaved state; corrected old drafts have an explicit Migrate action.
 

@@ -11,11 +11,12 @@ fn shipped_example_compiles_with_exact_removed_states() {
     ));
     assert!(result.diagnostics.is_empty(), "{:?}", result.diagnostics);
     let guide = result.guide.unwrap();
-    assert_eq!(guide.steps.len(), 4);
+    assert_eq!(guide.steps.len(), 5);
     assert_eq!(guide.steps[0].added.len(), 3);
     assert_eq!(guide.steps[2].removed[0].state.properties["axis"], "x");
     assert_eq!(guide.steps[2].added[0].state.properties["power"], "0");
-    assert!(guide.steps[3].added.is_empty() && guide.steps[3].removed.is_empty());
+    assert_eq!(guide.steps[3].markers_added[0].kind, MarkerKind::Mob);
+    assert!(guide.steps[4].added.is_empty() && guide.steps[4].removed.is_empty());
 }
 
 #[test]

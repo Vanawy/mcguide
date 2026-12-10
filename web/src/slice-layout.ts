@@ -36,5 +36,5 @@ export const sliceMarkup = `
   <div id="slice-summary" class="slice-summary">All layers visible</div>
 </section>
 <div id="slice-updating" class="slice-updating" role="status" hidden>Updating slice…</div>
-<div id="slice-empty" class="slice-empty" role="status" hidden>No blocks in this slice. Adjust the ranges or Reset.</div>
+<div id="slice-empty" class="slice-empty" role="status" hidden>No blocks, items, or mobs in this slice. Adjust the ranges or Reset.</div>
 `;

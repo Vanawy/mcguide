@@ -149,6 +149,7 @@ export function createEditor(
       ),
     ).values(),
   ];
+  references.push(...core.catalog.filter((entry) => entry.kind === "mob"));
   const propertyCache = new Map<string, Record<string, string[]>>();
   const foldedLabels = new Set<{ button: HTMLButtonElement; title: string }>();
   function placeholderEntries(): CatalogEntry[] {
@@ -172,9 +173,10 @@ export function createEditor(
   function materials(
     entries: CatalogEntry[],
     closeReference = false,
+    textReference = false,
   ): MaterialCompletion[] {
     return entries.map((entry) => {
-      const short = entry.id.replace(/^minecraft:/, "");
+      const short = `${textReference && entry.kind === "mob" ? "mob:" : ""}${entry.id.replace(/^minecraft:/, "")}`;
       return {
         label: short,
         detail: entry.label,
@@ -187,6 +189,15 @@ export function createEditor(
   function complete(context: CompletionContext) {
     const line = context.state.doc.lineAt(context.pos);
     const prefix = line.text.slice(0, context.pos - line.from);
+    const itemName = prefix.match(/^\s*[+-]\s*(item|mob)\s+([a-z0-9_:./-]*)$/);
+    if (itemName)
+      return {
+        from: context.pos - itemName[2].length,
+        options: materials(
+          core.catalog.filter((entry) => entry.kind === itemName[1]),
+        ),
+        validFor: /^[a-z0-9_:./-]*$/,
+      };
     const commandProperties = prefix.match(/^\s*[+-]\s*([^\s[\]]+)\[([^\]]*)$/);
     if (commandProperties) {
       const id = commandProperties[1];
@@ -221,6 +232,16 @@ export function createEditor(
       return {
         from: context.pos - commandName[1].length,
         options: [
+          snippetCompletion("item ${water_bucket} @ ${0,0,0}", {
+            label: "item …",
+            type: "keyword",
+            detail: "Add/remove Minecraft item units",
+          }),
+          snippetCompletion("mob ${villager} @ ${0,0,0}", {
+            label: "mob …",
+            type: "keyword",
+            detail: "Add/remove counted mob markers",
+          }),
           ...materials([...blocks, ...placeholderEntries()]),
           snippetCompletion("placeholder:${name}", {
             label: "placeholder:…",
@@ -239,6 +260,7 @@ export function createEditor(
         options: materials(
           [...references, ...placeholderEntries()],
           !hasClosing,
+          true,
         ),
         validFor: /^[a-z0-9_:./-]*$/,
       };
@@ -288,14 +310,14 @@ export function createEditor(
     languageData: { commentTokens: { line: "#" } },
     token(stream) {
       if (stream.sol() && stream.match(/^\s*#.*/)) return "comment";
-      if (stream.match(/\b(begin|end)\b/)) return "keyword";
+      if (stream.match(/\b(begin|end|item|mob)\b/)) return "keyword";
       if (
         stream.match(
           /\b(mcguide|minecraft|title|description|name|requested-budget|exclude-materials)\b/,
         )
       )
         return "propertyName";
-      if (stream.match(/\.\.|[+@-]/)) return "operator";
+      if (stream.match(/\.\.|[+@*-]/)) return "operator";
       if (stream.match(/\[[^\]]*\]/)) return "atom";
       if (stream.match(/\b\d+\b/)) return "number";
       stream.next();

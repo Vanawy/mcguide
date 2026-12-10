@@ -50,7 +50,7 @@ The agreed essentials are:
 - `title:` and `description:` are optional. Titles precede descriptions. After `description:`, ordinary lines are description text; change lines and whole-line `#` comments are excluded. There is no `|` marker.
 - `+ block[properties] @ x,y,z; x,y,z` adds blocks, and `- block[properties] @ ...` removes them. Short IDs imply the `minecraft` namespace.
 - Additions fill unspecified properties with version-specific defaults. Ordinary removals need only a block ID and position; optional explicit properties act as guards. The engine captures the actual removed state for replay/ghosts. Removing and adding at the same coordinate expresses replacement.
-- Text references such as `[redstone]` display a readable name followed by an icon. References resolve items first and blocks second; commands require actual block IDs. Unknown references are warnings; unknown command blocks are errors.
+- Text references such as `[redstone]` display a readable name followed by an icon. References resolve items first and blocks second; block commands require actual block IDs. Unknown references are warnings; unknown command blocks are errors.
 
 ## Viewer and editor behavior
 
@@ -222,16 +222,29 @@ Q80–Q84 specify `#url=<percent-encoded absolute URL>`, rejecting duplicate/con
 
 Q85–Q89 add cancellable remote downloads without fixed byte caps or automatic timeouts; strict UTF-8 guide text regardless of filename/MIME; the shared import/LF/name/unsaved-work rules using the exact staged response without a second fetch; locator removal only after success; File → Open URL… with Load and Copy URL link; and deferred expected-content-hash pinning. Q90 also rejects unspecified, carrier-shared, and deprecated IPv6 site-local literals, including mapped IPv4 classification. Regular Copy share link remains an embedded snapshot. Concrete filename/destination cases and acceptance scenarios are approved at Q92 in [the sharing contract](docs/specs/url-sharing.md). Findings and limitations are recorded in [remote guide loading research](docs/research/remote-guide-loading.md); implementation is included in v2.
 
+### Explicit guide items and mob markers — implemented locally; visual review pending
+
+Guides support separate `+ item <id> [* N] @ ...` and removal commands. Item
+quantities coexist at coordinates with blocks and other items, replay
+transactionally, and contribute separate item-unit Resources pools. Repeated
+item coordinate occurrences sum quantities; their raw units count toward the
+existing operation budget. Static 3D models, quantity/diff badges, slice/reference
+integration, editor support, and asset fallbacks follow the approved
+[guide-items contract](docs/specs/guide-items.md). The initial item layout remains
+subject to the user's rendered visual review. The approved mob extension adds
+`+ mob <id> [* N] @ ...` with the same marker rules and separate mob resource
+units. `[mob:villager]` references a mob explicitly; bare item references retain
+their meaning. Villager/native heads and named fallback markers are static.
+No consumption or inventory
+simulation or automatic block/item cost conversion is introduced.
+
 ## Planned features under specification
 
 - **Slice inspection rework:** draggable boundaries, outside-context opacity,
   and an Adobe-style viewport toolbar. Approved through Q31 and implemented
   locally with automated/browser checks and independent review complete. See the
   [slice UX contract](docs/specs/slice-inspection.md).
-- **Non-block guide items — next after slices:** display items in the 3D view,
-  allow multiple items at the same coordinate as each other or a placed block,
-  and include items in Resources. Syntax, rendering, and accounting semantics
-  need a separate interview; see [the feature note](docs/specs/guide-items.md).
+
 
 ## Deferred features
 

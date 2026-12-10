@@ -49,7 +49,9 @@ join the last construction step. Every instruction and original source step is
 retained.
 
 Instruction material rows combine different states of the same block. Expand a
-row to see each state's properties and coordinates.
+row to see each state's properties and coordinates. Item rows show item units
+separately, with quantities at each coordinate. Item-only changing steps remain
+separate construction steps.
 
 ## Edit and save
 
@@ -64,7 +66,7 @@ unavailable, the app asks you to save before reloading.
 
 | Action                                               | Control                                                          |
 | ---------------------------------------------------- | ---------------------------------------------------------------- |
-| Autocomplete blocks and properties                   | **Ctrl+Space**                                                   |
+| Autocomplete blocks, items, and properties                   | **Ctrl+Space**                                                   |
 | Comment or uncomment lines                           | **Editor → Toggle line comment**, **Ctrl+/** or **Cmd+/** on Mac |
 | Undo, search, Go to line, fold, or show step numbers | **Editor** menu                                                  |
 
@@ -78,12 +80,14 @@ for migration, conflict diagnostics, and expansion-budget rules.
 
 ## Check required materials
 
-Open **Resources** for additional block requirements. Include temporary blocks to
-account for construction needs, or turn the option off for final-build counts.
-Counts describe block cells, not inventory items or crafting costs.
+Open **Resources** for additional block-cell, explicit item-unit, and mob requirements.
+Include temporary resources to account for construction needs, or turn the option
+off for final-build counts. Matching block and item IDs stay in separate pools;
+these counts do not infer inventory conversions or crafting costs.
 
 The optional step field `exclude-materials: true` describes already-available
-blocks. Released stock is reused, excluded steps supply only shortfalls, and later
+blocks, guide items, or mobs. Released stock is reused within its type, excluded steps
+supply only shortfalls, and later
 supplies do not erase earlier needs. Final-build counts credit supplied stock.
 Unresolved supplies are identified separately in Resources and Copy list. See the
 [counting contract](specs/exclude-materials.md) for examples.
@@ -97,6 +101,29 @@ a filename. Reader substitutions stay local and never change the guide source.
 Read the [format reference](../.agents/skills/mcguide/references/format.md), or use
 the [bridge example](../examples/bridge.mcguide) for ranges, temporary supports,
 coordinate targets, and two configurable materials.
+
+Guide items use separate commands such as `+ item water_bucket * 2 @ 0,0,0`
+and `- item water_bucket @ 0,0,0`. Quantity defaults to one. Items persist until
+removed and can share coordinates with blocks or other item types. Repeated
+coordinate occurrences add quantities, including overlapping ranges. Each unit
+counts toward the operation budget; item components/NBT are unsupported.
+
+The [item example](../examples/items.mcguide) shows water blocks with visible
+bucket items, partial removals, and reuse. Small static item models have quantity
+badges; green +N/red −N indicate selected-step changes. Slices and coordinate
+references use the authored anchor, despite the visual offset. Missing local
+models/textures produce placeholders and warnings while preserving counts.
+Adding water blocks does not automatically add buckets, and adding/removing a
+bucket item never changes the water. The initial item layout remains subject to
+rendered user review in this branch.
+
+Use `+ mob villager * 2 @ 0,0,0` to mark villagers or other mobs the same way.
+Mob resources remain separate from items, including spawn eggs and matching IDs
+such as cod. Mob prose references use `[mob:villager]`; `[cod]` remains an item.
+See the [mob example](../examples/mobs.mcguide) for shared coordinates, partial
+removal, and reuse. Villagers have a static head with nose; supported native heads
+are reused, and other mob types use named 3D markers. Professions, ages, and
+simulation are outside this marker format. The final appearance awaits user review.
 
 For AI authoring, copy the complete [mcguide skill directory](../.agents/skills/mcguide/SKILL.md)
 into your agent's skill directory, including its references, scripts, and example.

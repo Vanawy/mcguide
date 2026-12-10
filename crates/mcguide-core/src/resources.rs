@@ -1,10 +1,11 @@
 use crate::reader::resolved_state;
-use crate::{CompiledGuide, ReaderChoices, is_placeholder, normalize_choices};
+use crate::{CompiledGuide, MaterialKind, ReaderChoices, is_placeholder, normalize_choices};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Serialize)]
 pub struct ResourceCount {
+    pub kind: MaterialKind,
     pub id: String,
     pub label: String,
     pub quantity: u64,
@@ -221,16 +222,48 @@ pub fn resource_summary(
             });
         }
     }
-    let rows: Vec<_> = quantities
+    let mut rows: Vec<_> = quantities
         .into_iter()
         .filter(|(_, n)| *n > 0)
         .map(|(id, quantity)| ResourceCount {
+            kind: MaterialKind::Block,
             id: id.clone(),
             label: label(id),
             quantity,
             unassigned: is_placeholder(id),
         })
         .collect();
+    let mut marker_histories = BTreeMap::<(crate::MarkerKind, String), Vec<Event>>::new();
+    for (index, step) in guide.steps.iter().enumerate() {
+        let mut deltas = BTreeMap::<(crate::MarkerKind, String), (u64, u64)>::new();
+        for (remove, items) in [(true, &step.markers_removed), (false, &step.markers_added)] {
+            for item in items {
+                let counts = deltas.entry((item.kind, item.id.clone())).or_default();
+                let count = if remove { &mut counts.0 } else { &mut counts.1 };
+                *count = count.checked_add(item.quantity).ok_or(COUNT_ERROR)?;
+            }
+        }
+        for (id, (removed, added)) in deltas {
+            marker_histories.entry(id).or_default().push(Event {
+                step: index,
+                removed,
+                added,
+                excluded: step.exclude_materials,
+            });
+        }
+    }
+    for ((kind, id), events) in marker_histories {
+        let quantity = count(&events)?.required(include_temporary)?;
+        if quantity > 0 {
+            rows.push(ResourceCount {
+                kind: kind.into(),
+                label: label(&id),
+                id,
+                quantity,
+                unassigned: false,
+            });
+        }
+    }
     Ok(ResourceSummary {
         incomplete: rows.iter().any(|r| r.unassigned) || !unassigned_supplies.is_empty(),
         rows,

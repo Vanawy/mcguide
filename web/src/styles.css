@@ -624,6 +624,7 @@ button[hidden],
 }
 .card-stats {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 6px;
   font-size: 12px;

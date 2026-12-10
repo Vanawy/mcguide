@@ -36,8 +36,8 @@ fn material_summaries_merge_states_but_preserve_operations_and_placeholder_roles
         assert_eq!(
             row.variants
                 .iter()
-                .map(|variant| variant.positions.len())
-                .sum::<usize>(),
+                .map(|variant| variant.positions.len() as u64)
+                .sum::<u64>(),
             row.count
         );
     }
@@ -163,4 +163,79 @@ fn reader_projection_resolves_choices_before_connections_without_mutating_logica
     );
     select_step(&mut world, 0).unwrap();
     assert_eq!(snapshot(&mut world).unwrap().blocks.len(), 4);
+}
+
+#[test]
+fn quantified_items_scrub_exactly_without_occupying_or_replacing_blocks() {
+    use mcguide_core::{MaterialKind, ReaderChoices};
+    use mcguide_engine::reader_snapshot;
+    let compiled = compile(
+        "mcguide 2\nminecraft: 26.3\nbegin\n+ water @ 0,0,0\n+ item water_bucket * 3 @ 0,0,0\n+ item bucket @ 0,0,0\nend\nbegin\n- water @ 0,0,0\n- item water_bucket @ 0,0,0\n+ item water_bucket * 4 @ 0,0,0\n+ item stone @ 8,0,0\nend\nbegin\n- item water_bucket * 6 @ 0,0,0\n- item bucket @ 0,0,0\nend",
+    );
+    let mut world = create_world(compiled.guide.unwrap());
+    select_step(&mut world, 0).unwrap();
+    let first = snapshot(&mut world).unwrap();
+    for index in [2, 1, 0, 2, 0] {
+        select_step(&mut world, index).unwrap();
+        if index == 0 {
+            assert_eq!(snapshot(&mut world).unwrap(), first);
+        }
+    }
+    select_step(&mut world, 1).unwrap();
+    let middle = reader_snapshot(&mut world, &ReaderChoices::new())
+        .unwrap()
+        .unwrap();
+    assert!(middle.blocks.is_empty());
+    assert_eq!(
+        middle
+            .markers
+            .iter()
+            .find(|i| i.id == "minecraft:water_bucket")
+            .unwrap()
+            .quantity,
+        6
+    );
+    assert_eq!(middle.bounds, Some([[0, 0, 0], [8, 0, 0]]));
+    assert_eq!(middle.marker_anchors.len(), 3);
+    let added = middle
+        .changes
+        .iter()
+        .find(|r| {
+            r.kind == MaterialKind::Item && r.id == "minecraft:water_bucket" && r.operation == "add"
+        })
+        .unwrap();
+    assert_eq!(added.count, 4);
+    assert_eq!(added.markers[0].quantity, 4);
+}
+
+#[test]
+fn mobs_and_items_scrub_exactly_with_identical_type_ids_and_anchors() {
+    let guide=compile("mcguide 2\nminecraft: 26.3\nbegin\n+ item cod * 2 @ 0,0,0\n+ mob cod * 3 @ 0,0,0\n+ mob villager * 2 @ 0,0,0\nend\nbegin\n- mob cod * 2 @ 0,0,0\n+ mob cod @ 1,0,0\n- mob villager * 2 @ 0,0,0\nend").guide.unwrap();
+    let mut world = create_world(guide);
+    select_step(&mut world, 0).unwrap();
+    let first = snapshot(&mut world).unwrap();
+    select_step(&mut world, 1).unwrap();
+    let second = snapshot(&mut world).unwrap();
+    assert_eq!(
+        second
+            .markers
+            .iter()
+            .filter(|m| m.kind == mcguide_core::MarkerKind::Mob)
+            .map(|m| m.quantity)
+            .sum::<u64>(),
+        2
+    );
+    assert_eq!(
+        second
+            .markers
+            .iter()
+            .find(|m| m.kind == mcguide_core::MarkerKind::Item)
+            .unwrap()
+            .quantity,
+        2
+    );
+    select_step(&mut world, 0).unwrap();
+    assert_eq!(snapshot(&mut world).unwrap(), first);
+    select_step(&mut world, 1).unwrap();
+    assert_eq!(snapshot(&mut world).unwrap(), second);
 }

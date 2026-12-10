@@ -6,7 +6,7 @@ browser integration and display.
 | Module           | Responsibility                                                                                                                    |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | `mcguide-core`   | Format, registry, diagnostics, references, compilation, shared reader-choice resolution, static connection rules, resource counts |
-| `mcguide-engine` | Standalone Bevy ECS, reversible step selection, logical/material summaries, reader render snapshots                               |
+| `mcguide-engine` | Standalone Bevy ECS, reversible step selection, logical/material summaries, quantified item groups, reader render snapshots                               |
 | `mcguide-cli`    | Local validation and inspectable JSON output using the same domain logic                                                          |
 | `mcguide-wasm`   | Function-based Rust/browser boundary                                                                                              |
 | `web`            | Text editor, local files/assets, DOM UI, and Three.js rendering                                                                   |
@@ -36,3 +36,16 @@ See the [product specification](../SPEC.md) for architectural requirements,
 [glossary](../GLOSSARY.md) for domain terms, [roadmap](../IMPLEMENTATION.md) for
 progress, and [UI conventions](../DESIGN.md) for the light theme shared across the
 interface, editor, and viewport.
+
+Items and mobs use a separate `(kind, anchor, ID)` quantity index and ECS entities per
+group, independent of block occupancy. Validated item deltas remain compact and
+reversible. Resources distinguishes block-cell and item-unit and mob-unit keys. The browser
+uses the item-definition/model pipeline for geometry and owns stable visual slots
+and badges; these offsets never enter logical coordinates or resource accounting.
+
+The shared quantified-marker pipeline separates kind/ID/anchor identity in
+compilation, ECS replay, snapshots, material rows, and Resources. Browser head
+geometry and icons consume local textures; unsupported head types use named
+markers without changing registry validity or counting. Mob IDs are generated
+from the pinned client through `tools/registry/ExportMobTypes.java` and its
+compactor; art, geometry files, and client classes are not vendored.

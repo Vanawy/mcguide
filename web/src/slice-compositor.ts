@@ -60,7 +60,11 @@ export function createSliceCompositor(renderer: THREE.WebGLRenderer) {
   }
   function displayColors(scene: THREE.Scene) {
     scene.traverse((object) => {
-      if (!(object instanceof THREE.Mesh || object instanceof THREE.Line))
+      if (!(
+        object instanceof THREE.Mesh ||
+        object instanceof THREE.Line ||
+        object instanceof THREE.Sprite
+      ))
         return;
       const materials: THREE.Material[] = Array.isArray(object.material)
         ? object.material
@@ -205,7 +209,12 @@ function nearestSurfaceMaterial(source: THREE.Material) {
 export function nearestContextSurface(group: THREE.Group) {
   const clones = new Map<THREE.Material, THREE.Material>();
   group.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
+    if (!(
+      object instanceof THREE.Mesh ||
+      object instanceof THREE.Line ||
+      object instanceof THREE.Sprite
+    ))
+      return;
     const clone = (source: THREE.Material) => {
       let material = clones.get(source);
       if (!material) {

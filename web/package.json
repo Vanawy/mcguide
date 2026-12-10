@@ -19,7 +19,10 @@
     "test:presentation": "node --experimental-strip-types scripts/check-presentation.mjs",
     "test:editor": "node --experimental-strip-types scripts/check-editor.mjs",
     "test:drafts": "node --experimental-strip-types scripts/check-draft-tabs.mjs",
-    "test:slices": "node --experimental-strip-types scripts/check-slices.mjs"
+    "test:items": "node --experimental-strip-types scripts/check-items.mjs",
+    "test:slices": "node --experimental-strip-types scripts/check-slices.mjs",
+    "test:mobs": "node --experimental-strip-types scripts/check-mobs.mjs",
+    "test:marker-facing": "node --experimental-strip-types scripts/check-marker-facing.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.0",

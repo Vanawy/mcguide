@@ -1,9 +1,11 @@
+import { mobHeadItem, villagerHead } from "./mob-models";
 import * as THREE from "three";
 import {
   configure,
   prepareAssets,
   renderBlock,
   renderItem,
+  renderModel,
   disposeCache,
   type PreparedAssets,
 } from "block-model-renderer";
@@ -62,9 +64,24 @@ export function createAssets() {
           height: 40,
           animated: false as const,
         };
-        const rendered = await (entry.kind === "item"
-          ? renderItem(args)
-          : renderBlock(args));
+        const mobHead =
+          entry.kind === "mob" ? mobHeadItem(entry.id) : undefined;
+        if (
+          entry.kind === "mob" &&
+          entry.id !== "minecraft:villager" &&
+          !mobHead
+        )
+          return placeholder;
+        const rendered = await (entry.kind === "mob"
+          ? mobHead
+            ? renderItem({ ...args, id: mobHead })
+            : renderModel({
+                ...args,
+                model: { ...villagerHead, ignore_atlas_restrictions: true },
+              })
+          : entry.kind === "item"
+            ? renderItem(args)
+            : renderBlock(args));
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = 40;
         const context = canvas.getContext("2d");
@@ -106,10 +123,10 @@ export function createAssets() {
         const material = textOptions.material?.(token) ?? token;
         const span = document.createElement("span");
         span.className = `material-reference${material.known ? "" : " unknown"}`;
-        span.title = token.id;
+        span.title = material.kind === "mob" ? `Mob: ${token.id}` : token.id;
         span.append(document.createTextNode(material.label));
         if (!("none" in material && material.none))
-          span.append(image(material));
+          span.append(image(material, material.kind === "mob" ? "mob" : ""));
         container.append(span);
       }
     }

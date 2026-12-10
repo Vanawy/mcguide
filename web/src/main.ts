@@ -13,6 +13,7 @@ import {
   type SliceLimits,
 } from "./slice-state";
 import {
+  unitLabel,
   stepGroups,
   groupAt,
   stepLabel,
@@ -299,7 +300,7 @@ async function start() {
       [Infinity, -Infinity],
     ];
     for (const step of guide?.steps ?? [])
-      for (const block of step.added)
+      for (const block of [...step.added, ...step.markers_added])
         for (let a = 0; a < 3; a++) {
           limits[a][0] = Math.min(limits[a][0], block.pos[a]);
           limits[a][1] = Math.max(limits[a][1], block.pos[a]);
@@ -311,6 +312,24 @@ async function start() {
     ranges = inspection.ranges;
     viewport.inspection(inspection, limits, guide !== null, stepLimits);
     saveInspection(workspaceId, inspection);
+  }
+  function changeUnits(
+    blocks: number,
+    markers: { quantity: number; kind: "item" | "mob" }[],
+  ) {
+    const totals = { block: blocks, item: 0, mob: 0 };
+    for (const marker of markers) totals[marker.kind] += marker.quantity;
+    return (["block", "item", "mob"] as const)
+      .filter(
+        (kind) =>
+          totals[kind] ||
+          (!Object.values(totals).some(Boolean) && kind === "block"),
+      )
+      .map(
+        (kind) =>
+          `${totals[kind].toLocaleString()} ${unitLabel(kind, totals[kind])}`,
+      )
+      .join(" · ");
   }
   function renderSteps() {
     thumbnailEpoch++;
@@ -364,12 +383,17 @@ async function start() {
       stats.className = "card-stats";
       const add = document.createElement("span");
       add.className = "addition";
-      add.textContent = `+${step.added.length}`;
+      add.textContent = `+${changeUnits(step.added.length, step.markers_added)}`;
       const remove = document.createElement("span");
       remove.className = "removal";
-      remove.textContent = `−${step.removed.length}`;
+      remove.textContent = `−${changeUnits(step.removed.length, step.markers_removed)}`;
       stats.append(add, remove);
-      if (!step.added.length && !step.removed.length) {
+      if (
+        !step.added.length &&
+        !step.removed.length &&
+        !step.markers_added.length &&
+        !step.markers_removed.length
+      ) {
         const note = document.createElement("span");
         note.textContent = "Instruction";
         stats.append(note);
@@ -386,7 +410,11 @@ async function start() {
       (sum, step) => sum + step.added.length + step.removed.length,
       0,
     );
-    element("guide-total").textContent = `${count.toLocaleString()} changes`;
+    const items = guide.steps.flatMap((step) => [
+      ...step.markers_added,
+      ...step.markers_removed,
+    ]);
+    element("guide-total").textContent = `${changeUnits(count, items)} changed`;
   }
   async function drainThumbnails() {
     if (thumbnailBusy) return;
@@ -495,7 +523,7 @@ async function start() {
       sign.textContent = group.operation === "add" ? "+" : "−";
       const entry =
         core.catalog.find(
-          (entry) => entry.id === group.id && entry.kind === "item",
+          (entry) => entry.id === group.id && entry.kind === group.kind,
         ) ??
         core.catalog.find(
           (entry) => entry.id === group.id && entry.kind === "block",
@@ -505,7 +533,7 @@ async function start() {
       name.title = group.id;
       const count = document.createElement("span");
       count.className = "change-count";
-      count.textContent = `×${group.count.toLocaleString()}`;
+      count.textContent = `×${group.count.toLocaleString()} ${unitLabel(group.kind, group.count)}`;
       summary.append(sign);
       if (group.id.startsWith("placeholder:")) {
         assets.text(name, [
@@ -521,21 +549,29 @@ async function start() {
       } else
         summary.append(
           name,
-          assets.image({ id: group.id, kind: entry?.kind ?? "block" }),
+          assets.image({ id: group.id, kind: group.kind }),
           count,
         );
       const coordinates = document.createElement("pre");
       coordinates.className = "change-coordinates";
       details.ontoggle = () => {
         if (details.open && !coordinates.textContent)
-          coordinates.textContent = group.variants
-            .map((variant) => {
-              const properties = Object.entries(variant.state.properties)
-                .map(([key, value]) => `${key}=${value}`)
-                .join(", ");
-              return `${properties || "Default state"}${variant.automatic_connections ? " · automatic connections" : ""}\n${variant.positions.map((position) => position.join(", ")).join("\n")}`;
-            })
-            .join("\n\n");
+          coordinates.textContent =
+            group.kind !== "block"
+              ? group.markers
+                  .map(
+                    (item) =>
+                      `${item.pos.join(", ")} ×${item.quantity.toLocaleString()}`,
+                  )
+                  .join("\n")
+              : group.variants
+                  .map((variant) => {
+                    const properties = Object.entries(variant.state.properties)
+                      .map(([key, value]) => `${key}=${value}`)
+                      .join(", ");
+                    return `${properties || "Default state"}${variant.automatic_connections ? " · automatic connections" : ""}\n${variant.positions.map((position) => position.join(", ")).join("\n")}`;
+                  })
+                  .join("\n\n");
       };
       details.append(summary, coordinates);
       changes.append(details);

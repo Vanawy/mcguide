@@ -1,3 +1,4 @@
+import { unitLabel } from "./guide-presentation";
 import type { Core } from "./core";
 import type { Assets } from "./assets";
 import type { createViewport } from "./viewport";
@@ -113,7 +114,11 @@ export function createReaderUI(ctx: Context) {
       active ||
       blocks.some((b) => isPlaceholder(b.state.id)),
     );
-    const outside = ctx.viewport.reference(active, blocks, state.ranges);
+    const outside = ctx.viewport.reference(
+      active,
+      [...blocks, ...(state.snapshot?.markers ?? [])],
+      state.ranges,
+    );
     el("reference-status").hidden = !active || !outside;
     el("reference-status").textContent = outside
       ? "Outside current slices"
@@ -426,7 +431,8 @@ export function createReaderUI(ctx: Context) {
           ? b.quantity - a.quantity
           : 0) ||
         a.label.localeCompare(b.label) ||
-        a.id.localeCompare(b.id),
+        a.id.localeCompare(b.id) ||
+        a.kind.localeCompare(b.kind),
     );
   }
   function displayResources() {
@@ -444,16 +450,16 @@ export function createReaderUI(ctx: Context) {
       return;
     }
     if (!report) {
-      el("resources-status").textContent = "Calculating block counts…";
+      el("resources-status").textContent = "Calculating requirements…";
       return;
     }
     const stale = state.pending || state.source !== state.lastValid;
     el("resources-status").textContent = [
       temporary
-        ? "Whole guide · additional block requirements. Assumes removed blocks are reused."
-        : "Final build · additional block requirements after supplied stock is credited.",
+        ? "Whole guide · additional block cells, item units, and mobs. Assumes removed blocks, items, and mobs are reused."
+        : "Final build · additional block cells, item units, and mobs after supplied stock is credited.",
       state.guide.steps.some((step) => step.exclude_materials)
-        ? "Materials-excluded steps use already-available blocks; repeated placements reuse stock."
+        ? "Materials-excluded steps use already-available blocks, items, and mobs; repeated additions reuse stock."
         : "",
       report.incomplete ? "Incomplete: some choices are unassigned." : "",
       stale ? "Showing the last valid guide." : "",
@@ -467,7 +473,7 @@ export function createReaderUI(ctx: Context) {
     }
     supplies.hidden = !report.unassigned_supplies.length;
     for (const item of orderedRows().filter((r) =>
-      `${r.label} ${r.id}`.toLowerCase().includes(query),
+      `${r.label} ${r.id} ${r.kind}`.toLowerCase().includes(query),
     )) {
       const row = document.createElement("div");
       row.className = "resource-row";
@@ -478,12 +484,12 @@ export function createReaderUI(ctx: Context) {
       name.title = item.id;
       const count = document.createElement("span");
       count.className = "quantity";
-      count.textContent = `×${item.quantity.toLocaleString()}`;
+      count.textContent = `×${item.quantity.toLocaleString()} ${unitLabel(item.kind, item.quantity)}`;
       row.append(
         name,
         ctx.assets.image({
           id: item.id,
-          kind: item.unassigned ? "placeholder" : "block",
+          kind: item.unassigned ? "placeholder" : item.kind,
         }),
         count,
       );
@@ -494,7 +500,7 @@ export function createReaderUI(ctx: Context) {
         ? "No matching resources."
         : report.incomplete
           ? "No additional requirements currently counted. Resolve unassigned supplies to check the totals."
-          : "No additional block requirements for this mode.";
+          : "No additional requirements for this mode.";
   }
   async function renderResources() {
     if (!el<HTMLDialogElement>("resources-dialog").open) return;
@@ -548,7 +554,7 @@ export function createReaderUI(ctx: Context) {
       el("resources-status").textContent,
       ...orderedRows().map(
         (r) =>
-          `${r.quantity} ${r.id} — ${r.label}${r.unassigned ? " (unassigned)" : ""}`,
+          `${r.quantity} ${unitLabel(r.kind, r.quantity)} ${r.id} — ${r.label}${r.unassigned ? " (unassigned)" : ""}`,
       ),
       ...report.unassigned_supplies.map(
         (supply) =>

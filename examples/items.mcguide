@@ -1,0 +1,50 @@
+mcguide 2
+minecraft: 26.3
+name: guide-items
+title: Water sources and [water_bucket] items
+
+begin
+title: Build the basin
+description:
+The water at @0,0,0..1,0,0 is placed block geometry.
++ stone @ -1,-1,-1..3,-1,1
++ water @ 0,0,0; 1,0,0
++ iron_block @ 2,0,0
+end
+
+begin
+title: Add [water_bucket] items
+description:
+Two source coordinates each carry one bucket item. Both buckets count in Resources;
+the water remains present and keeps its separate block-cell count.
++ item water_bucket @ 0,0,0; 1,0,0
+end
+
+begin
+title: Show quantities and shared coordinates
+description:
+At @0,0,0, three more buckets join the existing one. Three [redstone] items share
+that coordinate. Another bucket is visible alongside the solid [iron_block].
++ item water_bucket * 3 @ 0,0,0
++ item redstone * 3 @ 0,0,0
++ item water_bucket @ 2,0,0
+end
+
+begin
+title: Remove some item units
+description:
+Remove two buckets at @0,0,0, leaving two there. Remove all three [redstone]
+items. Water and iron blocks remain unchanged. Red removal ghosts show the
+removed quantities; ordinary badges show the quantities that remain.
+- item water_bucket * 2 @ 0,0,0
+- item redstone * 3 @ 0,0,0
+end
+
+begin
+title: Reuse the buckets
+description:
+Use the two released buckets at @-1,0,0. Whole-guide Resources still needs six
+buckets, under the reusable-item assumption. The item-only steps remain
+separate construction steps in navigation.
++ item water_bucket * 2 @ -1,0,0
+end

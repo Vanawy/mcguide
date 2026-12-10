@@ -33,6 +33,10 @@ end
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | [![Step-by-step bridge guide](docs/images/guide-view.webp)](docs/images/guide-view.webp) | [![Slice box, outside opacity, and source editor](docs/images/slices-editor.webp)](docs/images/slices-editor.webp) |
 
+The [guide-items example](examples/items.mcguide) adds visible bucket/item
+quantities alongside placed blocks, with partial removal and resource reuse.
+The [mob-marker example](examples/mobs.mcguide) adds villagers and other mobs.
+
 ## Documentation
 
 - [Viewer guide](docs/user-guide.md) — assets, controls, materials, and sharing.

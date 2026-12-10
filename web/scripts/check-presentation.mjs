@@ -3,7 +3,12 @@ import { stepSliceLimits } from "../src/slice-state.ts";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import ts from "typescript";
-import { stepGroups, groupAt, stepLabel } from "../src/guide-presentation.ts";
+import {
+  stepGroups,
+  groupAt,
+  stepLabel,
+  unitLabel,
+} from "../src/guide-presentation.ts";
 import {
   initSync,
   load_source,
@@ -131,6 +136,7 @@ const guide = {
   ],
 };
 const context = vm.createContext({
+  unitLabel,
   guide,
   snapshot: materialSnapshot,
   selected: 1,
@@ -214,6 +220,7 @@ function selectionSession(combineSteps = false, restored = 0) {
   let savedDraft;
   const nodes = new Map();
   const context = vm.createContext({
+    unitLabel,
     guide: { steps: steps([false, true, false]) },
     selected: restored,
     navigationTarget: restored,

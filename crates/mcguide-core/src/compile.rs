@@ -1,3 +1,4 @@
+use crate::diagnostics::Issues;
 use crate::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -28,13 +29,21 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
         column: 1,
         length: 1,
     };
-    let operations = document
-        .steps
-        .iter()
-        .flat_map(|s| &s.changes)
-        .flat_map(|c| &c.regions)
-        .try_fold(0_u128, |sum, r| sum.checked_add(r.volume()))
-        .unwrap_or(u128::MAX);
+    let checked_operations =
+        document
+            .steps
+            .iter()
+            .flat_map(|s| &s.changes)
+            .try_fold(0_u128, |sum, c| {
+                let quantity = match c.target {
+                    ChangeTarget::Marker { quantity, .. } => quantity,
+                    _ => 1,
+                };
+                c.regions.iter().try_fold(sum, |sum, r| {
+                    sum.checked_add(r.volume().checked_mul(u128::from(quantity))?)
+                })
+            });
+    let operations = checked_operations.unwrap_or(u128::MAX);
     let version = Some(document.version);
     let name = document.name.clone();
     let requested_budget = document.requested_budget.map(|n| n.to_string());
@@ -60,7 +69,9 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
             None,
         );
     }
-    if operations > u128::from(budget) {
+    if checked_operations.is_none() {
+        issues.push(diagnostic("operation-overflow", "Expanded item-unit operations exceed the checked counter range. Reduce the quantities or coordinate regions; expansion has not started.", span));
+    } else if operations > u128::from(budget) {
         issues.push(diagnostic("operation-budget", format!("Guide has {operations} expanded operations; the approved limit is {budget}. Inspect the source and explicitly raise the limit before expansion. Later steps have not been validated."), span));
     }
     if issues.errors {
@@ -78,28 +89,37 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
             .steps
             .iter()
             .flat_map(|s| &s.changes)
-            .filter(|c| is_placeholder(&c.block.id))
-            .map(|c| c.block.id.clone())
+            .filter_map(|c| match &c.target {
+                ChangeTarget::Block(block) if is_placeholder(&block.id) => Some(block.id.clone()),
+                _ => None,
+            })
             .collect()
     } else {
         BTreeSet::new()
     };
     let mut world = HashMap::<Position, BlockState>::new();
+    let mut markers = crate::markers::MarkerWorld::default();
+    let mut marker_anchors = BTreeSet::new();
     let mut steps = Vec::new();
     let title_tokens = materials(&document.title, &placeholders);
     warn_references(&title_tokens, span, None, &mut issues);
     for (index, step) in document.steps.into_iter().enumerate() {
         let mut additions = BTreeMap::<Position, (BlockState, Span)>::new();
         let mut removals = BTreeMap::<Position, (BlockState, Span)>::new();
+        let marker_delta =
+            crate::markers::compile_markers(&step.changes, &markers, index, &mut issues);
         for change in &step.changes {
-            let valid = if document.version == 2 && is_placeholder(&change.block.id) {
-                if change.block.properties.is_empty() {
+            let ChangeTarget::Block(block) = &change.target else {
+                continue;
+            };
+            let valid = if document.version == 2 && is_placeholder(&block.id) {
+                if block.properties.is_empty() {
                     Ok(())
                 } else {
                     Err("Placeholder commands are property-free. Configure the chosen block state in Placeholders; use distinct IDs for different orientations.".into())
                 }
             } else {
-                registry().validate(&change.block)
+                registry().validate(block)
             };
             if let Err(message) = valid {
                 let mut d = diagnostic("block-state", message, change.span);
@@ -108,9 +128,9 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
                 continue;
             }
             let state = if change.operation == Operation::Add {
-                registry().normalize(&change.block)
+                registry().normalize(block)
             } else {
-                change.block.clone()
+                block.clone()
             };
             let entries = if change.operation == Operation::Add {
                 &mut additions
@@ -217,6 +237,14 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
         if issues.errors {
             break;
         }
+        crate::markers::apply_markers(&mut markers, &marker_delta.removed, &marker_delta.added);
+        for item in marker_delta.added.iter().chain(&marker_delta.removed) {
+            marker_anchors.insert(MarkerAnchor {
+                kind: item.kind,
+                pos: item.pos,
+                id: item.id.clone(),
+            });
+        }
         for block in &removed {
             world.remove(&block.pos);
         }
@@ -257,6 +285,8 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
             end_line: step.end_line,
             added,
             removed,
+            markers_added: marker_delta.added,
+            markers_removed: marker_delta.removed,
         });
         if issues.errors {
             break;
@@ -266,6 +296,7 @@ pub fn compile_with_budget(source: &str, budget: u64) -> Compilation {
         version: document.version,
         name: name.clone(),
         placeholders: placeholders.into_iter().collect(),
+        marker_anchors: marker_anchors.into_iter().collect(),
         title: document.title,
         title_tokens,
         minecraft: document.minecraft,
@@ -360,110 +391,5 @@ fn warn_references(tokens: &[TextToken], span: Span, step: Option<usize>, issues
                 None,
             );
         }
-    }
-}
-
-/// Bound diagnostic memory independently of expanded input.
-#[derive(Default)]
-struct Issues {
-    entries: Vec<Diagnostic>,
-    keys: HashMap<(usize, usize, String, bool), Option<usize>>,
-    errors: bool,
-    suppressed: u64,
-    suppressed_occurrences: u64,
-}
-impl Issues {
-    fn push(&mut self, d: Diagnostic) {
-        self.errors |= d.severity == Severity::Error;
-        let key = (
-            d.span.line,
-            d.span.column,
-            d.code.clone(),
-            d.severity == Severity::Error,
-        );
-        if let Some(&index) = self.keys.get(&key) {
-            let Some(i) = index else {
-                self.suppressed_occurrences += 1;
-                return;
-            };
-            let old = &mut self.entries[i];
-            old.count += 1;
-            if let Some(p) = d.position
-                && old.examples.len() < 3
-                && !old.examples.contains(&p)
-            {
-                old.examples.push(p);
-            }
-        } else if self.entries.len() < 100 {
-            self.keys.insert(key, Some(self.entries.len()));
-            self.entries.push(d);
-        } else {
-            self.keys.insert(key, None);
-            self.suppressed += 1;
-            self.suppressed_occurrences += 1;
-        }
-    }
-    fn at(&mut self, code: &str, message: String, span: Span, step: usize, pos: Position) {
-        let mut d = diagnostic(code, message, span);
-        d.step = Some(step);
-        d.position = Some(pos);
-        d.examples.push(pos);
-        self.push(d);
-    }
-    fn warning(
-        &mut self,
-        code: &str,
-        message: String,
-        span: Span,
-        step: Option<usize>,
-        position: Option<Position>,
-    ) {
-        let mut d = diagnostic(code, message, span);
-        d.severity = Severity::Warning;
-        d.step = step;
-        d.position = position;
-        d.examples = position.into_iter().collect();
-        self.push(d);
-    }
-    fn finish(mut self) -> Vec<Diagnostic> {
-        for d in &mut self.entries {
-            if d.count > 1 {
-                let examples = if d.examples.is_empty() {
-                    String::new()
-                } else {
-                    format!(
-                        "; examples: {}",
-                        d.examples
-                            .iter()
-                            .map(|p| format!("{},{},{}", p.0[0], p.0[1], p.0[2]))
-                            .collect::<Vec<_>>()
-                            .join("; ")
-                    )
-                };
-                d.message
-                    .push_str(&format!(" ({} affected occurrences{}.)", d.count, examples));
-            }
-        }
-        if self.suppressed > 0 {
-            let mut d = diagnostic(
-                "diagnostic-summary",
-                format!(
-                    "{} additional diagnostic groups ({} occurrences) omitted; at most 100 groups are shown.",
-                    self.suppressed, self.suppressed_occurrences
-                ),
-                Span {
-                    line: 1,
-                    column: 1,
-                    length: 1,
-                },
-            );
-            d.severity = if self.errors {
-                Severity::Error
-            } else {
-                Severity::Warning
-            };
-            self.entries.push(d);
-        }
-        self.entries
     }
 }

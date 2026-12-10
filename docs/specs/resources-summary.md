@@ -2,6 +2,13 @@
 
 Status: complete contract approved by the user at Q120 on 2026-12-06, following decisions Q112–Q119 and the Q111 priority decision. Priority 6. Implemented in v2; see [VERIFICATION.md](../../VERIFICATION.md) for automated coverage and remaining browser checks.
 
+## Guide-item extension
+
+The approved [guide-items contract](guide-items.md) extends stock accounting to
+explicit item units in a separate pool from block cells, even for matching IDs.
+Materials-excluded item additions supply shortfalls under the same chronology
+and final-credit rules. Existing block-only behavior below remains unchanged.
+
 ## Materials-excluded steps — approved extension
 
 Optional format-2 `exclude-materials: true` steps introduce already-available

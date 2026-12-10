@@ -28,6 +28,16 @@ Remove the temporary [oak_log] and place [redstone] on the [stone].
 # Removal needs the block ID and position; its current orientation is preserved for ghosts/undo.
 - oak_log @ 1,1,0
 + redstone_wire @ 1,1,0
+# Explicit extra item units coexist with the wire; these are not an automatic wire cost.
++ item redstone * 2 @ 1,1,0
+end
+
+begin
+title: Mark the [mob:villager] location
+description:
+Bring one [mob:villager] to @2,1,0. Its marker is counted separately from items
+and blocks; this guide does not simulate its movement or facing.
++ mob villager @ 2,1,0
 end
 
 begin

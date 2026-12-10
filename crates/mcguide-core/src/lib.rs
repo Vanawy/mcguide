@@ -2,6 +2,8 @@
 mod compile;
 mod connections;
 mod coordinates;
+mod diagnostics;
+mod markers;
 mod migration;
 mod model;
 mod parser;

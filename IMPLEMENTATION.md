@@ -38,6 +38,23 @@ Resources/combined-step checks cover the extension. See the
 The separately reported [error-feedback issue](docs/specs/error-feedback.md)
 remains pending.
 
+
+## Guide items — implemented; rendered behavior approved
+
+The user approved Q1–Q14 and final specification confirmation in the isolated
+`codex/non-block-items` worktree. Rust handles quantified item commands, independent
+co-location, exact replay, and separate item-unit stock accounting. Browser
+integration covers real item geometry, quantity/change badges, slicing/references,
+item-only scenes/steps, thumbnails, editor completion, and missing-asset fallbacks.
+The portable format reference, skill example, and `examples/items.mcguide` cover
+the extension. [Contract](docs/specs/guide-items.md).
+
+Native, WASM/worker, DOM integration, production build, and isolated Chromium
+rendering/asset-switch checks passed. Standards and Spec reviews have no remaining
+material findings. The user approved Q11 after the camera-facing correction on 2026-12-10. The original checkout is preserved; its newer slice work is now integrated
+through the user-requested read-only main working-tree snapshot. Publication was
+subsequently authorized on 2026-12-10, as recorded below.
+
 ## Planned features under specification
 
 - [Slice inspection rework](docs/specs/slice-inspection.md): includes an
@@ -45,12 +62,33 @@ remains pending.
   and non-stacking outside context. Approved through Q31 and implemented locally;
   automated/browser checks and independent standards/spec/visual reviews are
   complete. The review's slider-overlap finding is fixed and rechecked.
-- [Non-block guide items](docs/specs/guide-items.md): next after slices. Display
-  co-located items alongside blocks and count them in Resources. Detailed
-  semantics and implementation remain to be specified.
+- [Guide items and mobs](docs/specs/guide-items.md): implemented locally with
+  separate quantified Resources accounting; rendered behavior was approved on 2026-12-10.
 
 ## Deferred features
 
 - [Native CLI structure rendering](docs/specs/native-cli-rendering.md): Rust-only
   image export of the structure, with no browser/Node.js dependency or web UI.
   Not yet specified, prioritized, or implemented.
+
+
+## Guide mobs and latest main integration — implemented locally
+
+The approved Q16–Q17 extension adds plain pinned mob types using shared counted
+markers, without entity simulation. Villager head/nose and supported native heads
+use local assets; other valid mobs use named markers. Commands, explicit prose
+references, editor completion, independent resource stock, replay, and view tools
+preserve item semantics while separating item/mob identity and units.
+
+The worktree now includes main through `3545035`, including selected-step slice
+bounds. All local feature work was backed up before merging; the original checkout
+was preserved. The user subsequently accepted the camera-facing marker result
+and authorized publication on 2026-12-10.
+
+
+## Publication approval — 2026-12-10
+
+The user approved committing, pushing, and deploying the completed item/mob work
+after the camera-facing fix, superseding earlier publication restrictions.
+The portable MCGuide authoring skill and installed copy are included in release
+validation. Deployment must use the committed revision.

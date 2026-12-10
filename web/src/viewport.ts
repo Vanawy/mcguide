@@ -1,3 +1,4 @@
+import { createMarkerScene, type MarkerScene } from "./marker-scene";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
@@ -11,7 +12,7 @@ import {
   type SceneBlock,
   type SceneHandle,
 } from "block-model-renderer";
-import type { Snapshot, SliceRanges, PlacedBlock } from "./types";
+import type { Snapshot, SliceRanges, PlacedBlock, Position } from "./types";
 import {
   cellBounds,
   placeholderScene,
@@ -26,7 +27,7 @@ import {
 } from "./slice-compositor";
 import type { Inspection, SliceLimits, Axis, Endpoint } from "./slice-state";
 
-const inSlice = (block: PlacedBlock, ranges: SliceRanges) =>
+const inSlice = (block: { pos: Position }, ranges: SliceRanges) =>
   block.pos.every(
     (value, axis) =>
       !ranges[axis] || (value >= ranges[axis]![0] && value <= ranges[axis]![1]),
@@ -38,6 +39,19 @@ const sceneBlocks = (blocks: PlacedBlock[], overlay = false): SceneBlock[] =>
     pos: block.pos,
     overlay,
   }));
+
+function markerColors() {
+  const styles = getComputedStyle(document.documentElement);
+  const color = (token: string) => styles.getPropertyValue(token).trim();
+  return {
+    added: color("--added"),
+    removed: color("--removed"),
+    ink: color("--text"),
+    surface: color("--surface"),
+    warning: color("--warning"),
+    warningSurface: color("--warning-soft"),
+  };
+}
 
 export function createViewport(
   host: HTMLElement,
@@ -142,6 +156,8 @@ export function createViewport(
   );
   let handles: SceneHandle[] = [];
   let generation = 0;
+  let markerScene: MarkerScene | null = null;
+  let outsideMarkerScene: MarkerScene | null = null;
   let bounds = new THREE.Box3(
     new THREE.Vector3(-2, -0.5, -2),
     new THREE.Vector3(2, 3, 2),
@@ -217,6 +233,9 @@ export function createViewport(
   }
   function clear() {
     generation++;
+    markerScene?.dispose();
+    markerScene = null;
+    outsideMarkerScene = null;
     requested = rendered = null;
     if (empty) empty.hidden = true;
     if (updating) updating.hidden = true;
@@ -226,15 +245,30 @@ export function createViewport(
     synthetic = [];
   }
 
-  function frameBounds(snapshot: Snapshot, ranges: SliceRanges) {
+  function frameBounds(
+    snapshot: Snapshot,
+    ranges: SliceRanges,
+    highlight: boolean,
+  ) {
     const box = new THREE.Box3(),
       full = new THREE.Box3();
-    for (const block of snapshot.blocks) {
+    for (const block of [...snapshot.blocks, ...snapshot.markers]) {
       const cell = cellBounds({ min: block.pos, max: block.pos });
+      if ("quantity" in block) cell.max.y += 0.6;
       full.union(cell);
       if (inSlice(block, ranges)) box.union(cell);
     }
-    if (empty) empty.hidden = !box.isEmpty() || !snapshot.blocks.length;
+    if (empty)
+      empty.hidden =
+        !box.isEmpty() || !(snapshot.blocks.length + snapshot.markers.length);
+    if (box.isEmpty() && highlight) {
+      for (const item of snapshot.markers_removed)
+        if (inSlice(item, ranges)) {
+          const ghost = cellBounds({ min: item.pos, max: item.pos });
+          ghost.max.y += 0.6;
+          box.union(ghost);
+        }
+    }
     bounds = !box.isEmpty()
       ? box
       : !full.isEmpty()
@@ -251,7 +285,7 @@ export function createViewport(
     opacity = 0,
   ) {
     outsideOpacity = opacity / 100;
-    frameBounds(snapshot, ranges);
+    frameBounds(snapshot, ranges, highlight);
     if (frameAfter) frame();
     const next: Preview = {
       assets,
@@ -299,6 +333,8 @@ export function createViewport(
     const canceled = () => ticket !== generation;
     report("Building preview…");
     const next: SceneHandle[] = [];
+    let nextItems: MarkerScene | null = null;
+    let nextOutside: MarkerScene | null = null;
     const helpers: ReturnType<typeof placeholderScene>[] = [];
     const attach: {
       group: THREE.Group;
@@ -417,8 +453,49 @@ export function createViewport(
           });
         }
       }
+      nextItems = await createMarkerScene(
+        assets,
+        snapshot,
+        ranges,
+        highlight,
+        markerColors(),
+        canceled,
+      );
+      if (request.outside && !canceled()) {
+        const outsideItems = snapshot.markers.filter(
+          (item) => !inSlice(item, ranges),
+        );
+        nextOutside = await createMarkerScene(
+          assets,
+          {
+            ...snapshot,
+            markers: outsideItems,
+            markers_added: [],
+            markers_removed: [],
+          },
+          [null, null, null],
+          false,
+          markerColors(),
+          canceled,
+        );
+        const context = nextOutside;
+        const release = nearestContextSurface(context.group);
+        helpers.push({
+          group: context.group,
+          dispose() {
+            release();
+            context.dispose();
+          },
+        });
+        attach.push({
+          group: context.group,
+          parent: outsideScene,
+          model: false,
+        });
+      }
       if (canceled()) {
-        next.forEach((h) => h.dispose());
+        nextItems.dispose();
+        next.forEach((handle) => handle.dispose());
         helpers.forEach((h) => h.dispose());
         return;
       }
@@ -426,6 +503,10 @@ export function createViewport(
       synthetic.forEach((h) => h.dispose());
       handles = next;
       synthetic = helpers;
+      markerScene?.dispose();
+      markerScene = nextItems;
+      outsideMarkerScene = nextOutside;
+      overlayScene.add(markerScene.group);
       for (const { group, parent, model } of attach) {
         if (model) group.scale.setScalar(1 / 16);
         parent.add(group);
@@ -436,8 +517,28 @@ export function createViewport(
       grid.position.y = bounds.min.y - 0.015;
       axes.setFloor(grid.position.y);
       rendered = request;
-      report(`${snapshot.blocks.length.toLocaleString()} blocks`);
+      const itemCount = snapshot.markers
+        .filter((marker) => marker.kind === "item")
+        .reduce((sum, item) => sum + item.quantity, 0);
+      const mobCount = snapshot.markers
+        .filter((marker) => marker.kind === "mob")
+        .reduce((sum, marker) => sum + marker.quantity, 0);
+      const warnings = [
+        ...new Map([
+          ...markerScene.warnings,
+          ...(outsideMarkerScene?.warnings ?? []),
+        ]),
+      ].map(([id, reason]) => `${id}: ${reason}`);
+      report(
+        [
+          `${snapshot.blocks.length.toLocaleString()} blocks · ${itemCount.toLocaleString()} items${mobCount ? ` · ${mobCount.toLocaleString()} mobs` : ""}`,
+          warnings.length ? `Marker assets: ${warnings.join("; ")}` : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      );
     } catch (error) {
+      nextItems?.dispose();
       next.forEach((h) => h.dispose());
       helpers.forEach((h) => h.dispose());
       if (!canceled())
@@ -454,6 +555,9 @@ export function createViewport(
       controls.target.copy(helper.center);
     } else if (!slices.dragging) controls.update();
     for (const handle of handles) handle.sortTranslucent(camera);
+    camera.updateMatrixWorld(true);
+    markerScene?.update(camera, host.clientHeight);
+    outsideMarkerScene?.update(camera, host.clientHeight);
     compositor.render(
       scene,
       outsideScene,
@@ -531,6 +635,7 @@ export function createThumbnailRenderer() {
       snapshot.blocks.filter((b) => isPlaceholder(b.state.id)),
     );
     let handle: SceneHandle | null = null;
+    let items: MarkerScene | null = null;
     try {
       handle = assets
         ? await createScene(
@@ -547,15 +652,25 @@ export function createThumbnailRenderer() {
             },
           )
         : null;
+      items = await createMarkerScene(
+        assets,
+        snapshot,
+        [null, null, null],
+        false,
+        markerColors(),
+        canceled,
+      );
       if (canceled()) return null;
       handle?.group.scale.setScalar(1 / 16);
       if (handle) scene.add(handle.group);
       scene.add(markers.group);
+      scene.add(items.group);
       scene.updateMatrixWorld(true);
       const box = new THREE.Box3();
       if (handle) box.union(new THREE.Box3().setFromObject(handle.group));
       if (snapshot.blocks.some((b) => isPlaceholder(b.state.id)))
         box.union(new THREE.Box3().setFromObject(markers.group));
+      if (items.group.children.length) box.union(items.bounds);
       const center = box.isEmpty()
         ? new THREE.Vector3()
         : box.getCenter(new THREE.Vector3());
@@ -576,10 +691,13 @@ export function createThumbnailRenderer() {
       camera.left = -camera.right;
       camera.updateProjectionMatrix();
       handle?.sortTranslucent(camera);
+      camera.updateMatrixWorld(true);
+      items.update(camera, 136, 14);
       renderer.render(scene, camera);
       return renderer.domElement.toDataURL();
     } finally {
       handle?.dispose();
+      items?.dispose();
       markers.dispose();
     }
   };
